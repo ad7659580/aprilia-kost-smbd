@@ -1,0 +1,478 @@
+import fs from 'fs';
+import path from 'path';
+import { getDbPool, mssql } from '../../core/database/pool';
+import { withActorContext } from '../../core/database/sessionContext';
+import { saveFileToStorage, detectFileType } from '../../core/storage/fileStorage';
+import { env } from '../../config/env';
+import { AppError } from '../../core/errors/appError';
+
+export class RoomsService {
+  async getAllRooms(filters?: { branchId?: string; occupancyStatus?: string }) {
+    const pool = await getDbPool();
+    const req = pool.request();
+
+    let sql = `
+      SELECT BranchId, BranchName, RoomId, RoomNo, RoomType, Area, OccupancyStatus, ActiveBookingMarker, RentPrice
+      FROM dbo.v_room_status
+      WHERE 1=1
+    `;
+
+    if (filters?.branchId) {
+      req.input('branchId', mssql.UniqueIdentifier, filters.branchId);
+      sql += ' AND BranchId = @branchId';
+    }
+    if (filters?.occupancyStatus) {
+      req.input('status', mssql.NVarChar(10), filters.occupancyStatus);
+      sql += ' AND OccupancyStatus = @status';
+    }
+
+    sql += ' ORDER BY BranchName, RoomNo';
+    const result = await req.query(sql);
+    return result.recordset;
+  }
+
+  async getRoomById(id: string) {
+    const pool = await getDbPool();
+    const result = await pool
+      .request()
+      .input('id', mssql.UniqueIdentifier, id)
+      .query(`
+        SELECT k.RoomId, k.BranchId, c.Name AS BranchName, c.BoardingType,
+               k.RoomNo, k.RentPrice, k.RoomType, k.Area, k.OccupancyStatus
+        FROM dbo.kamar k
+        JOIN dbo.cabang c ON c.BranchId = k.BranchId
+        WHERE k.RoomId = @id
+      `);
+
+    if (result.recordset.length === 0) {
+      throw new AppError(404, 'ERR-ROOM-01', 'Kamar tidak ditemukan');
+    }
+    return result.recordset[0];
+  }
+
+  async createRoom(data: {
+    branchId: string;
+    roomNo: string;
+    rentPrice: number;
+    roomType: string;
+    area: number;
+    occupancyStatus?: string;
+  }) {
+    const pool = await getDbPool();
+
+    // Cek duplikasi nomor kamar dalam cabang yang sama
+    const check = await pool
+      .request()
+      .input('branchId', mssql.UniqueIdentifier, data.branchId)
+      .input('roomNo', mssql.NVarChar(20), data.roomNo)
+      .query('SELECT 1 FROM dbo.kamar WHERE BranchId = @branchId AND RoomNo = @roomNo');
+
+    if (check.recordset.length > 0) {
+      throw new AppError(409, 'ERR-ROOM-02', 'Nomor kamar sudah ada di cabang ini');
+    }
+
+    const insertResult = await pool
+      .request()
+      .input('branchId', mssql.UniqueIdentifier, data.branchId)
+      .input('roomNo', mssql.NVarChar(20), data.roomNo)
+      .input('rentPrice', mssql.BigInt, data.rentPrice)
+      .input('roomType', mssql.NVarChar(50), data.roomType)
+      .input('area', mssql.Decimal(8, 2), data.area)
+      .input('status', mssql.NVarChar(10), data.occupancyStatus || 'KOSONG')
+      .query(`
+        INSERT INTO dbo.kamar (RoomId, BranchId, RoomNo, RentPrice, RoomType, Area, OccupancyStatus)
+        OUTPUT inserted.*
+        VALUES (NEWID(), @branchId, @roomNo, @rentPrice, @roomType, @area, @status)
+      `);
+
+    return insertResult.recordset[0];
+  }
+
+
+  async updateRoom(
+    id: string,
+    ownerId: string,
+    data: Partial<{
+      roomNo: string;
+      rentPrice: number;
+      roomType: string;
+      area: number;
+      occupancyStatus: 'KOSONG' | 'TERISI' | 'PERAWATAN';
+    }>,
+    actorType: 'OWNER' | 'SUPER_ADMIN' = 'OWNER'
+  ) {
+    const existing = await this.getRoomById(id);
+
+    // Kamar yang terisi tidak boleh diubah menjadi PERAWATAN.
+    if (
+      data.occupancyStatus === 'PERAWATAN' &&
+      existing.OccupancyStatus === 'TERISI'
+    ) {
+      throw new AppError(
+        409,
+        'ERR-OCC-01',
+        'Kamar yang masih terisi tidak dapat diubah statusnya menjadi perawatan'
+      );
+    }
+
+    // Tetap gunakan actor context untuk trigger riwayat harga sewa.
+    return withActorContext(
+      { actorId: ownerId, actorType },
+      async (tx) => {
+        const updateRequest = new mssql.Request(tx);
+
+        updateRequest.input('id', mssql.UniqueIdentifier, id);
+        updateRequest.input(
+          'roomNo',
+          mssql.NVarChar(20),
+          data.roomNo ?? existing.RoomNo
+        );
+        updateRequest.input(
+          'rentPrice',
+          mssql.BigInt,
+          data.rentPrice ?? existing.RentPrice
+        );
+        updateRequest.input(
+          'roomType',
+          mssql.NVarChar(50),
+          data.roomType ?? existing.RoomType
+        );
+        updateRequest.input(
+          'area',
+          mssql.Decimal(8, 2),
+          data.area ?? existing.Area
+        );
+        updateRequest.input(
+          'status',
+          mssql.NVarChar(10),
+          data.occupancyStatus ?? existing.OccupancyStatus
+        );
+
+        // UPDATE tanpa OUTPUT langsung.
+        await updateRequest.query(`
+          SET NOCOUNT ON;
+
+          UPDATE dbo.kamar
+          SET
+            RoomNo = @roomNo,
+            RentPrice = @rentPrice,
+            RoomType = @roomType,
+            Area = @area,
+            OccupancyStatus = @status
+          WHERE RoomId = @id;
+        `);
+
+        // Ambil hasil UPDATE menggunakan SELECT dalam transaksi yang sama.
+        const selectRequest = new mssql.Request(tx);
+
+        const result = await selectRequest
+          .input('id', mssql.UniqueIdentifier, id)
+          .query(`
+            SELECT *
+            FROM dbo.kamar
+            WHERE RoomId = @id;
+          `);
+
+        if (result.recordset.length === 0) {
+          throw new AppError(
+            404,
+            'ERR-ROOM-01',
+            'Kamar tidak ditemukan'
+          );
+        }
+
+        return result.recordset[0];
+      }
+    );
+  }
+
+  async getPriceHistory(roomId: string) {
+    const pool = await getDbPool();
+    const result = await pool
+      .request()
+      .input('roomId', mssql.UniqueIdentifier, roomId)
+      .query(`
+        SELECT r.PriceHistoryId, r.RoomId, r.OldPrice, r.NewPrice, r.EffectiveAt, r.ChangedBy,
+               o.FullName AS ChangedByName
+        FROM dbo.riwayat_harga_sewa r
+        JOIN dbo.akun_pemilik o ON o.OwnerId = r.ChangedBy
+        WHERE r.RoomId = @roomId
+        ORDER BY r.EffectiveAt DESC
+      `);
+    return result.recordset;
+  }
+
+  async getFacilities(roomId: string) {
+    const pool = await getDbPool();
+    const result = await pool
+      .request()
+      .input('roomId', mssql.UniqueIdentifier, roomId)
+      .query(`
+        SELECT FacilityId, RoomId, FacilityType, Quantity, Condition
+        FROM dbo.fasilitas_kamar
+        WHERE RoomId = @roomId
+        ORDER BY FacilityType
+      `);
+    return result.recordset;
+  }
+
+  async addFacility(roomId: string, data: { facilityType: string; quantity: number; condition: string }) {
+    await this.getRoomById(roomId);
+    const pool = await getDbPool();
+    const result = await pool
+      .request()
+      .input('roomId', mssql.UniqueIdentifier, roomId)
+      .input('type', mssql.NVarChar(100), data.facilityType)
+      .input('qty', mssql.Int, data.quantity)
+      .input('cond', mssql.NVarChar(50), data.condition)
+      .query(`
+        INSERT INTO dbo.fasilitas_kamar (FacilityId, RoomId, FacilityType, Quantity, Condition)
+        OUTPUT inserted.*
+        VALUES (NEWID(), @roomId, @type, @qty, @cond)
+      `);
+    return result.recordset[0];
+  }
+
+  async updateFacility(facilityId: string, data: Partial<{ facilityType: string; quantity: number; condition: string }>) {
+    const pool = await getDbPool();
+    const existing = await pool
+      .request()
+      .input('id', mssql.UniqueIdentifier, facilityId)
+      .query('SELECT * FROM dbo.fasilitas_kamar WHERE FacilityId = @id');
+
+    if (existing.recordset.length === 0) {
+      throw new AppError(404, 'ERR-FAC-01', 'Fasilitas kamar tidak ditemukan');
+    }
+    const curr = existing.recordset[0];
+
+    const updated = await pool
+      .request()
+      .input('id', mssql.UniqueIdentifier, facilityId)
+      .input('type', mssql.NVarChar(100), data.facilityType || curr.FacilityType)
+      .input('qty', mssql.Int, data.quantity ?? curr.Quantity)
+      .input('cond', mssql.NVarChar(50), data.condition || curr.Condition)
+      .query(`
+        UPDATE dbo.fasilitas_kamar
+        SET FacilityType = @type, Quantity = @qty, Condition = @cond
+        OUTPUT inserted.*
+        WHERE FacilityId = @id
+      `);
+    return updated.recordset[0];
+  }
+
+  async getServices(roomId: string) {
+    const pool = await getDbPool();
+    const result = await pool
+      .request()
+      .input('roomId', mssql.UniqueIdentifier, roomId)
+      .query(`
+        SELECT ServiceId, RoomId, ServiceDate, Description, Cost, Status, Note
+        FROM dbo.riwayat_servis
+        WHERE RoomId = @roomId
+        ORDER BY ServiceDate DESC
+      `);
+    return result.recordset;
+  }
+
+  async addService(roomId: string, data: { serviceDate: string; description: string; cost: number; status: string; note?: string | null }) {
+    await this.getRoomById(roomId);
+    const pool = await getDbPool();
+    const result = await pool
+      .request()
+      .input('roomId', mssql.UniqueIdentifier, roomId)
+      .input('date', mssql.Date, data.serviceDate)
+      .input('desc', mssql.NVarChar(mssql.MAX), data.description)
+      .input('cost', mssql.BigInt, data.cost)
+      .input('status', mssql.NVarChar(15), data.status)
+      .input('note', mssql.NVarChar(mssql.MAX), data.note || null)
+      .query(`
+        INSERT INTO dbo.riwayat_servis (ServiceId, RoomId, ServiceDate, Description, Cost, Status, Note)
+        OUTPUT inserted.*
+        VALUES (NEWID(), @roomId, @date, @desc, @cost, @status, @note)
+      `);
+    return result.recordset[0];
+  }
+
+  async updateService(serviceId: string, data: Partial<{ serviceDate: string; description: string; cost: number; status: string; note?: string | null }>) {
+    const pool = await getDbPool();
+    const existing = await pool
+      .request()
+      .input('id', mssql.UniqueIdentifier, serviceId)
+      .query('SELECT * FROM dbo.riwayat_servis WHERE ServiceId = @id');
+
+    if (existing.recordset.length === 0) {
+      throw new AppError(404, 'ERR-SRV-01', 'Catatan servis tidak ditemukan');
+    }
+    const curr = existing.recordset[0];
+
+    const updated = await pool
+      .request()
+      .input('id', mssql.UniqueIdentifier, serviceId)
+      .input('date', mssql.Date, data.serviceDate || curr.ServiceDate)
+      .input('desc', mssql.NVarChar(mssql.MAX), data.description || curr.Description)
+      .input('cost', mssql.BigInt, data.cost ?? curr.Cost)
+      .input('status', mssql.NVarChar(15), data.status || curr.Status)
+      .input('note', mssql.NVarChar(mssql.MAX), data.note !== undefined ? data.note : curr.Note)
+      .query(`
+        UPDATE dbo.riwayat_servis
+        SET ServiceDate = @date, Description = @desc, Cost = @cost, Status = @status, Note = @note
+        OUTPUT inserted.*
+        WHERE ServiceId = @id
+      `);
+    return updated.recordset[0];
+  }
+
+  // --- PRD Modul 13.5: Manajemen Foto Kamar ---
+  async getPhotos(roomId: string) {
+    await this.getRoomById(roomId);
+
+    const pool = await getDbPool();
+    const result = await pool
+      .request()
+      .input('roomId', mssql.UniqueIdentifier, roomId)
+      .query(`
+        SELECT PhotoId, RoomId, Caption, SortOrder, IsCover, CreatedAt
+        FROM dbo.foto_kamar
+        WHERE RoomId = @roomId
+        ORDER BY SortOrder ASC, CreatedAt ASC
+      `);
+    return result.recordset;
+  }
+
+  async uploadPhoto(
+    roomId: string,
+    fileBuffer: Buffer,
+    options?: { caption?: string; isCover?: boolean; sortOrder?: number }
+  ) {
+    await this.getRoomById(roomId);
+
+    // Cek batas maksimal 5 foto per kamar sesuai PRD
+    const pool = await getDbPool();
+    const countRes = await pool
+      .request()
+      .input('roomId', mssql.UniqueIdentifier, roomId)
+      .query('SELECT COUNT(*) AS total FROM dbo.foto_kamar WHERE RoomId = @roomId');
+
+    const totalPhotos = countRes.recordset[0].total;
+    if (totalPhotos >= 5) {
+      throw new AppError(422, 'ERR-PHOTO-02', 'Maksimal 5 foto per kamar telah tercapai');
+    }
+
+    const detected = detectFileType(fileBuffer);
+    if (!detected || (detected !== 'jpg' && detected !== 'png')) {
+      throw new AppError(422, 'ERR-FILE-01', 'Berkas foto harus berformat JPG atau PNG');
+    }
+
+    const relativePath = saveFileToStorage(fileBuffer, 'rooms');
+
+    // Jika dijadikan cover, lepas status cover lama
+    const isCover = options?.isCover ? 1 : totalPhotos === 0 ? 1 : 0;
+    if (isCover === 1) {
+      await pool
+        .request()
+        .input('roomId', mssql.UniqueIdentifier, roomId)
+        .query('UPDATE dbo.foto_kamar SET IsCover = 0 WHERE RoomId = @roomId');
+    }
+
+    let sortOrder = options?.sortOrder;
+    if (!sortOrder) {
+      const maxOrderRes = await pool
+        .request()
+        .input('roomId', mssql.UniqueIdentifier, roomId)
+        .query('SELECT COALESCE(MAX(SortOrder), 0) + 1 AS nextOrder FROM dbo.foto_kamar WHERE RoomId = @roomId');
+      sortOrder = maxOrderRes.recordset[0].nextOrder;
+    }
+
+    const insertResult = await pool
+      .request()
+      .input('roomId', mssql.UniqueIdentifier, roomId)
+      .input('path', mssql.NVarChar(255), relativePath)
+      .input('caption', mssql.NVarChar(1500), options?.caption || null)
+      .input('sortOrder', mssql.Int, sortOrder)
+      .input('isCover', mssql.Bit, isCover)
+      .query(`
+        INSERT INTO dbo.foto_kamar (PhotoId, RoomId, PhotoPath, Caption, SortOrder, IsCover, CreatedAt)
+        OUTPUT inserted.*
+        VALUES (NEWID(), @roomId, @path, @caption, @sortOrder, @isCover, SYSDATETIME())
+      `);
+
+    return insertResult.recordset[0];
+  }
+
+  async updatePhoto(
+    roomId: string,
+    photoId: string,
+    data: { caption?: string; isCover?: boolean; sortOrder?: number }
+  ) {
+    const pool = await getDbPool();
+    const existing = await pool
+      .request()
+      .input('roomId', mssql.UniqueIdentifier, roomId)
+      .input('photoId', mssql.UniqueIdentifier, photoId)
+      .query('SELECT * FROM dbo.foto_kamar WHERE RoomId = @roomId AND PhotoId = @photoId');
+
+    if (existing.recordset.length === 0) {
+      throw new AppError(404, 'ERR-PHOTO-01', 'Foto kamar tidak ditemukan');
+    }
+    const curr = existing.recordset[0];
+
+    if (data.isCover) {
+      await pool
+        .request()
+        .input('roomId', mssql.UniqueIdentifier, roomId)
+        .query('UPDATE dbo.foto_kamar SET IsCover = 0 WHERE RoomId = @roomId');
+    }
+
+    const newSortOrder = data.sortOrder ?? curr.SortOrder;
+    const newIsCover = data.isCover !== undefined ? (data.isCover ? 1 : 0) : curr.IsCover;
+    const newCaption = data.caption !== undefined ? data.caption : curr.Caption;
+
+    const updated = await pool
+      .request()
+      .input('photoId', mssql.UniqueIdentifier, photoId)
+      .input('caption', mssql.NVarChar(1500), newCaption)
+      .input('sortOrder', mssql.Int, newSortOrder)
+      .input('isCover', mssql.Bit, newIsCover)
+      .query(`
+        UPDATE dbo.foto_kamar
+        SET Caption = @caption, SortOrder = @sortOrder, IsCover = @isCover
+        OUTPUT inserted.*
+        WHERE PhotoId = @photoId
+      `);
+
+    return updated.recordset[0];
+  }
+
+  async deletePhoto(roomId: string, photoId: string) {
+    const pool = await getDbPool();
+    const existing = await pool
+      .request()
+      .input('roomId', mssql.UniqueIdentifier, roomId)
+      .input('photoId', mssql.UniqueIdentifier, photoId)
+      .query('SELECT * FROM dbo.foto_kamar WHERE RoomId = @roomId AND PhotoId = @photoId');
+
+    if (existing.recordset.length === 0) {
+      throw new AppError(404, 'ERR-PHOTO-01', 'Foto kamar tidak ditemukan');
+    }
+    const photo = existing.recordset[0];
+
+    await pool
+      .request()
+      .input('photoId', mssql.UniqueIdentifier, photoId)
+      .query('DELETE FROM dbo.foto_kamar WHERE PhotoId = @photoId');
+
+    // Hapus berkas fisik jika ada di storage
+    if (photo.PhotoPath) {
+      const fullPath = path.resolve(env.STORAGE_PATH, photo.PhotoPath);
+      if (fs.existsSync(fullPath)) {
+        try {
+          fs.unlinkSync(fullPath);
+        } catch (_) { }
+      }
+    }
+
+    return { photoId, message: 'Foto kamar berhasil dihapus' };
+  }
+}
+
+export const roomsService = new RoomsService();

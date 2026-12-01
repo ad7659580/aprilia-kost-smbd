@@ -1,0 +1,740 @@
+.room-photos-page {
+    width: 100%;
+    padding-bottom: 110px;
+    color: #332735;
+}
+
+.room-photos-page .dashboard-breadcrumb {
+    margin-bottom: 12px;
+    color: #887b89;
+    font-size: 12px;
+}
+
+.room-photos-page .dashboard-breadcrumb span {
+    margin: 0 8px;
+    color: #b5a5b7;
+}
+
+.room-photos-page .dashboard-breadcrumb a {
+    color: #887b89;
+    text-decoration: none;
+}
+
+.room-photos-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.room-photos-heading>div {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.room-photos-heading h1 {
+    margin: 0;
+    color: #281e29;
+    font-size: 29px;
+    font-weight: 700;
+}
+
+.room-live-badge {
+    padding: 7px 13px;
+    border-radius: 20px;
+    background: #f8d7f6;
+    color: #805080;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.room-back-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 16px;
+    border-radius: 13px;
+    background: #f8eaf6;
+    color: #39283a;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.room-summary-card {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 22px;
+    margin-bottom: 22px;
+    border: 1px solid #f3e9f1;
+    border-radius: 15px;
+    background: #fff;
+    box-shadow: 0 3px 12px rgba(85, 48, 83, 0.035);
+}
+
+.room-select-area {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    margin-right: 8px;
+}
+
+.room-select-area>label {
+    color: #805d83;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.room-select-display {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 76px;
+    padding: 13px;
+    border-radius: 12px;
+    background: #fbedfa;
+    color: #805080;
+    font-weight: 700;
+}
+
+.room-summary-chip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 46px;
+    padding: 10px 13px;
+    border-radius: 12px;
+    background: #f8eaf6;
+    color: #805080;
+}
+
+.room-summary-chip>div {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.room-summary-chip span {
+    color: #896b8d;
+    font-size: 10px;
+}
+
+.room-summary-chip strong {
+    color: #342738;
+    font-size: 12px;
+}
+
+.room-slot-chip {
+    background: #f9d9f7;
+}
+
+.room-photos-columns {
+    display: grid;
+    grid-template-columns: minmax(235px, 0.78fr) minmax(0, 1.7fr);
+    align-items: start;
+    gap: 20px;
+}
+
+.room-photos-left {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.room-upload-card,
+.room-photo-guide,
+.room-photo-list-card {
+    padding: 22px;
+    border: 1px solid #f3e9f1;
+    border-radius: 15px;
+    background: #fff;
+    box-shadow: 0 3px 12px rgba(85, 48, 83, 0.035);
+}
+
+.room-card-heading,
+.room-photo-list-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.room-card-heading h2,
+.room-photo-list-heading h2 {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0;
+    color: #332735;
+    font-size: 15px;
+}
+
+.room-card-heading h2 svg,
+.room-photo-list-heading h2 svg {
+    color: #895b8a;
+}
+
+.room-card-heading>span,
+.room-photo-list-heading>span {
+    padding: 7px 11px;
+    border-radius: 18px;
+    background: #f9e3f7;
+    color: #805080;
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.room-dropzone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 220px;
+    padding: 20px;
+    border: 1px dashed #e7c9e4;
+    border-radius: 13px;
+    background: #fdf0fc;
+    color: #805080;
+    text-align: center;
+    cursor: pointer;
+}
+
+.room-dropzone:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.room-dropzone>svg {
+    margin-bottom: 12px;
+    padding: 12px;
+    border-radius: 50%;
+    background: #f0dced;
+}
+
+.room-dropzone strong {
+    max-width: 210px;
+    margin-bottom: 8px;
+    color: #342738;
+    font-size: 13px;
+}
+
+.room-dropzone span {
+    color: #896b8d;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.room-dropzone small {
+    margin-top: 10px;
+    color: #9a829b;
+    font-size: 10px;
+}
+
+.room-dropzone b {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 15px;
+    padding: 9px 17px;
+    border-radius: 8px;
+    background: #805080;
+    color: #fff;
+    font-size: 11px;
+}
+
+.room-pending-photo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+    padding: 10px;
+    border-radius: 10px;
+    background: #fbedfa;
+}
+
+.room-pending-photo img {
+    width: 45px;
+    height: 45px;
+    border-radius: 8px;
+    object-fit: cover;
+}
+
+.room-pending-photo>div {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.room-pending-photo strong {
+    overflow: hidden;
+    color: #48364a;
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.room-pending-photo span {
+    color: #927b94;
+    font-size: 10px;
+}
+
+.room-pending-photo button {
+    border: 0;
+    background: transparent;
+    color: #805080;
+    cursor: pointer;
+}
+
+.room-upload-now {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    margin-top: 12px;
+    padding: 11px;
+    border: 0;
+    border-radius: 9px;
+    background: #805080;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.room-upload-now:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.room-photo-guide h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 12px;
+    color: #3c2d3f;
+    font-size: 13px;
+}
+
+.room-photo-guide h3 svg {
+    color: #946b96;
+}
+
+.room-photo-guide p {
+    margin: 0;
+    color: #896f8b;
+    font-size: 11px;
+    line-height: 1.8;
+}
+
+.room-photo-list-heading {
+    align-items: flex-start;
+}
+
+.room-photo-list-heading p {
+    margin: 5px 0 0;
+    color: #927b94;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.room-photo-item {
+    display: grid;
+    grid-template-columns: minmax(130px, 155px) minmax(0, 1fr);
+    gap: 14px;
+    margin-bottom: 13px;
+    padding: 14px;
+    border-radius: 13px;
+    background: #fdf0fc;
+}
+
+.room-photo-item:last-child {
+    margin-bottom: 0;
+}
+
+.room-photo-preview {
+    position: relative;
+    overflow: hidden;
+    height: 118px;
+    border-radius: 10px;
+    background: #f0e4ef;
+}
+
+.room-photo-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.room-photo-no-image {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 100%;
+    color: #997b9b;
+    font-size: 10px;
+}
+
+.room-photo-resolution {
+    position: absolute;
+    right: 7px;
+    bottom: 7px;
+    padding: 4px 7px;
+    border-radius: 5px;
+    background: rgba(40, 30, 41, 0.72);
+    color: #fff;
+    font-size: 9px;
+}
+
+.room-cover-label {
+    position: absolute;
+    top: 7px;
+    left: 7px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: rgba(111, 70, 112, 0.9);
+    color: #fff;
+    font-size: 9px;
+}
+
+.room-photo-controls {
+    min-width: 0;
+}
+
+.room-photo-options {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.room-cover-option,
+.room-order-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #67496a;
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+.room-cover-option input {
+    accent-color: #805080;
+}
+
+.room-order-option input {
+    width: 48px;
+    padding: 6px;
+    border: 1px solid #f0d9ed;
+    border-radius: 7px;
+    background: #fff;
+    color: #49344c;
+    text-align: center;
+}
+
+.room-photo-options>button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 29px;
+    height: 29px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: #765778;
+    cursor: pointer;
+}
+
+.room-photo-options>button:hover {
+    background: #f2dff0;
+}
+
+.room-caption-label {
+    display: block;
+    margin-bottom: 6px;
+    color: #805080;
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.room-photo-controls textarea {
+    width: 100%;
+    min-height: 58px;
+    padding: 9px 10px;
+    resize: vertical;
+    border: 1px solid #f0dced;
+    border-radius: 8px;
+    outline: none;
+    background: #fff;
+    color: #493d4a;
+    font-family: inherit;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.room-photo-controls textarea:focus {
+    border-color: #b783b4;
+    box-shadow: 0 0 0 2px rgba(168, 127, 168, 0.12);
+}
+
+.room-caption-footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 6px;
+    color: #9a829b;
+    font-size: 9px;
+}
+
+.room-caption-footer strong {
+    flex-shrink: 0;
+    color: #805080;
+}
+
+.room-photo-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 9px;
+    padding: 55px 15px;
+    border-radius: 12px;
+    background: #fdf0fc;
+    color: #927b94;
+    text-align: center;
+}
+
+.room-photo-empty strong {
+    color: #49364b;
+    font-size: 13px;
+}
+
+.room-photo-empty span {
+    font-size: 11px;
+}
+
+.room-photo-sticky-actions {
+    position: fixed;
+    right: 24px;
+    bottom: 18px;
+    left: calc(260px + 24px);
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 13px 16px;
+    border: 1px solid #f0e6ef;
+    border-radius: 15px;
+    background: rgba(255, 255, 255, 0.97);
+    box-shadow: 0 5px 25px rgba(67, 42, 68, 0.12);
+    backdrop-filter: blur(8px);
+}
+
+.room-sync-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.room-sync-info>svg {
+    flex-shrink: 0;
+    padding: 9px;
+    border-radius: 10px;
+    background: #f8eaf6;
+    color: #805080;
+    box-sizing: content-box;
+}
+
+.room-sync-info>div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.room-sync-info strong {
+    color: #3b2c3d;
+    font-size: 12px;
+}
+
+.room-sync-info span {
+    max-width: 420px;
+    color: #927b94;
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+.room-save-actions {
+    display: flex;
+    flex-shrink: 0;
+    gap: 10px;
+}
+
+.room-reset-button,
+.room-save-button {
+    min-height: 48px;
+    padding: 9px 17px;
+    border: 0;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.room-reset-button {
+    background: #f8eaf6;
+    color: #503b52;
+}
+
+.room-save-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    background: #805080;
+    color: #fff;
+    box-shadow: 0 3px 7px rgba(90, 53, 91, 0.18);
+}
+
+.room-preview-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 30px;
+    background: rgba(25, 17, 27, 0.82);
+}
+
+.room-preview-modal img {
+    max-width: min(900px, 90vw);
+    max-height: 85vh;
+    border-radius: 12px;
+    object-fit: contain;
+}
+
+.room-preview-modal>button {
+    position: absolute;
+    top: 22px;
+    right: 25px;
+    display: grid;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: #fff;
+    color: #604363;
+    cursor: pointer;
+}
+
+.room-photos-error {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 80px 20px;
+    color: #805080;
+    text-align: center;
+}
+
+.room-photos-error h2 {
+    margin: 0;
+    color: #332735;
+}
+
+.room-photos-error p {
+    color: #927b94;
+}
+
+.room-photos-error a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 15px;
+    border-radius: 9px;
+    background: #805080;
+    color: #fff;
+    text-decoration: none;
+}
+
+@media (max-width: 1100px) {
+    .room-photos-columns {
+        grid-template-columns: 1fr;
+    }
+
+    .room-photos-left {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .room-photo-sticky-actions {
+        left: 24px;
+    }
+}
+
+@media (max-width: 700px) {
+    .room-photos-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .room-photos-heading h1 {
+        font-size: 23px;
+    }
+
+    .room-summary-card {
+        align-items: stretch;
+    }
+
+    .room-photos-left {
+        display: flex;
+    }
+
+    .room-photo-item {
+        grid-template-columns: 1fr;
+    }
+
+    .room-photo-preview {
+        height: 190px;
+    }
+
+    .room-photo-sticky-actions {
+        right: 10px;
+        bottom: 10px;
+        left: 10px;
+        align-items: stretch;
+        flex-direction: column;
+        gap: 10px;
+        padding: 10px;
+    }
+
+    .room-sync-info span {
+        display: none;
+    }
+
+    .room-save-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .room-reset-button,
+    .room-save-button {
+        padding: 8px;
+        font-size: 10px;
+    }
+}

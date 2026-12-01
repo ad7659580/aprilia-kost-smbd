@@ -1,0 +1,38 @@
+import { z } from 'zod';
+
+export const CheckinDirectSchema = z.object({
+  body: z.object({
+    fullName: z.string({ required_error: 'Nama lengkap wajib diisi' }).min(1).max(100),
+    gender: z.enum(['PUTRA', 'PUTRI'], { required_error: 'Gender harus PUTRA atau PUTRI' }),
+    whatsapp: z.string({ required_error: 'Nomor WhatsApp wajib diisi' }).min(8).max(15),
+    roomId: z.string({ required_error: 'ID kamar wajib diisi' }).uuid('ID kamar harus berformat UUID'),
+    startDate: z.string({ required_error: 'Tanggal mulai sewa wajib diisi' }).regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal YYYY-MM-DD'),
+    period: z.coerce.number().refine((val) => val === 3 || val === 6, {
+      message: 'Periode sewa hanya boleh 3 atau 6 bulan'
+    })
+  })
+});
+
+export const CheckoutResidentSchema = z.object({
+  params: z.object({
+    id: z.string().uuid('ID penghuni harus berformat UUID')
+  }),
+  body: z.object({
+    checkoutDate: z.string({ required_error: 'Tanggal checkout wajib diisi' }).regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal YYYY-MM-DD')
+  })
+});
+
+export const ResidentIdParamSchema = z.object({
+  params: z.object({
+    id: z.string().uuid('ID penghuni harus berformat UUID')
+  })
+});
+
+export const UpdatePinSchema = z.object({
+  params: z.object({
+    id: z.string().uuid('ID penghuni harus berformat UUID')
+  }),
+  body: z.object({
+    pin: z.string().regex(/^\d{6}$/, 'PIN harus berupa 6 digit angka').optional()
+  })
+});

@@ -1,0 +1,772 @@
+/* Styling halaman Fasilitas & Servis Penghuni */
+
+.room-info-page {
+    --room-info-primary: #6d4aff;
+    --room-info-primary-soft: #f1edff;
+    --room-info-ink: #242338;
+    --room-info-muted: #77768b;
+    --room-info-border: #eceaf2;
+    --room-info-surface: #ffffff;
+    color: var(--room-info-ink);
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    width: 100%;
+    min-width: 0;
+    padding: 2px 0 28px;
+}
+
+.room-info-page * {
+    box-sizing: border-box;
+}
+
+.room-info-breadcrumb {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 9px;
+    color: var(--room-info-muted);
+    font-size: 12px;
+}
+
+.room-info-breadcrumb a {
+    color: var(--room-info-primary);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.room-info-breadcrumb a:hover {
+    text-decoration: underline;
+}
+
+.room-info-breadcrumb-arrow {
+    color: #aaa7b8;
+    font-size: 18px;
+    line-height: 1;
+}
+
+.room-info-breadcrumb strong {
+    color: var(--room-info-ink);
+    font-weight: 700;
+}
+
+.room-info-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 22px;
+}
+
+.room-info-title h1 {
+    margin: 0;
+    color: var(--room-info-ink);
+    font-size: clamp(24px, 3vw, 30px);
+    font-weight: 750;
+    letter-spacing: -0.7px;
+}
+
+.room-info-title p {
+    margin: 8px 0 0;
+    color: var(--room-info-muted);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.room-info-top-actions {
+    display: flex;
+    align-items: stretch;
+    justify-content: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.room-info-report-btn,
+.room-info-whatsapp-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 0 15px;
+    border: 1px solid #ded6ff;
+    border-radius: 10px;
+    background: var(--room-info-primary-soft);
+    color: var(--room-info-primary);
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background .18s ease, border-color .18s ease, transform .18s ease;
+    white-space: nowrap;
+}
+
+.room-info-report-btn:hover,
+.room-info-whatsapp-btn:hover {
+    background: #e8e1ff;
+    border-color: #c9bcff;
+    transform: translateY(-1px);
+}
+
+.room-info-room-card {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 245px;
+    padding: 9px 13px;
+    border: 1px solid var(--room-info-border);
+    border-radius: 12px;
+    background: var(--room-info-surface);
+    box-shadow: 0 4px 14px rgba(34, 27, 67, .035);
+}
+
+.room-info-room-icon,
+.room-info-facility-icon {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    background: var(--room-info-primary-soft);
+    color: var(--room-info-primary);
+}
+
+.room-info-room-text {
+    min-width: 0;
+}
+
+.room-info-room-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.room-info-room-title>strong {
+    color: var(--room-info-ink);
+    font-size: 13px;
+    font-weight: 750;
+}
+
+.room-info-room-text>p {
+    margin: 4px 0 0;
+    color: var(--room-info-muted);
+    font-size: 10px;
+}
+
+.room-info-active-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: #21865d;
+    font-size: 9px;
+    font-weight: 700;
+}
+
+.room-info-active-badge>span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #29b77a;
+    box-shadow: 0 0 0 3px #e9f8f0;
+}
+
+.room-info-contact-notice {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid #f4d7aa;
+    border-radius: 10px;
+    background: #fff9ed;
+    color: #89550c;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.room-info-contact-notice>span {
+    flex: 1;
+    min-width: 0;
+}
+
+.room-info-contact-notice button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 10px;
+    border: 1px solid #efd09c;
+    border-radius: 8px;
+    background: #fff;
+    color: #80500d;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.room-info-section {
+    padding: 20px;
+    border: 1px solid var(--room-info-border);
+    border-radius: 15px;
+    background: var(--room-info-surface);
+    box-shadow: 0 5px 18px rgba(34, 27, 67, .035);
+}
+
+.room-info-section-heading,
+.room-info-history-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+.room-info-section-heading h2,
+.room-info-history-heading h2 {
+    margin: 0;
+    color: var(--room-info-ink);
+    font-size: 17px;
+    font-weight: 750;
+    letter-spacing: -.25px;
+}
+
+.room-info-section-heading p,
+.room-info-history-heading p {
+    margin: 6px 0 0;
+    color: var(--room-info-muted);
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.room-info-count-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 10px;
+    border-radius: 999px;
+    background: var(--room-info-primary-soft);
+    color: var(--room-info-primary);
+    font-size: 10px;
+    font-weight: 750;
+    white-space: nowrap;
+}
+
+.room-info-facility-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr));
+    gap: 13px;
+}
+
+.room-info-facility-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 15px;
+    border: 1px solid #eeecf4;
+    border-radius: 12px;
+    background: #fff;
+    transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+
+.room-info-facility-card:hover {
+    border-color: #dcd3ff;
+    box-shadow: 0 7px 18px rgba(66, 48, 130, .07);
+    transform: translateY(-2px);
+}
+
+.room-info-facility-top,
+.room-info-facility-name-row,
+.room-info-facility-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.room-info-facility-icon {
+    width: 38px;
+    height: 38px;
+}
+
+.room-info-condition {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 9px;
+    border-radius: 999px;
+    font-size: 9px;
+    font-weight: 750;
+    white-space: nowrap;
+}
+
+.room-info-condition-good {
+    background: #e9f8f0;
+    color: #21865d;
+}
+
+.room-info-condition-damaged {
+    background: #fff0ef;
+    color: #c43f3a;
+}
+
+.room-info-condition-repair {
+    background: #fff5e5;
+    color: #a86a12;
+}
+
+.room-info-condition-unknown {
+    background: #f1f0f5;
+    color: #777487;
+}
+
+.room-info-facility-name-row {
+    align-items: flex-start;
+    margin-top: 14px;
+}
+
+.room-info-facility-name-row h3 {
+    overflow-wrap: anywhere;
+    margin: 0;
+    color: var(--room-info-ink);
+    font-size: 13px;
+    font-weight: 750;
+}
+
+.room-info-quantity {
+    flex: 0 0 auto;
+    padding: 4px 7px;
+    border-radius: 7px;
+    background: #f6f4fb;
+    color: #625d78;
+    font-size: 9px;
+    font-weight: 700;
+}
+
+.room-info-facility-description {
+    margin: 8px 0 13px;
+    color: var(--room-info-muted);
+    font-size: 10px;
+    line-height: 1.55;
+}
+
+.room-info-facility-footer {
+    justify-content: flex-start;
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid #f0eef5;
+    color: #8b8999;
+    font-size: 9px;
+}
+
+.room-info-facility-footer code {
+    color: #625b7c;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 9px;
+}
+
+.room-info-inventory-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    margin-top: 16px;
+    padding: 11px 13px;
+    border-radius: 9px;
+    background: #f7f5ff;
+    color: #6f6888;
+    font-size: 10px;
+    line-height: 1.6;
+}
+
+.room-info-inventory-note svg {
+    flex: 0 0 auto;
+    margin-top: 1px;
+    color: var(--room-info-primary);
+}
+
+.room-info-inventory-note p {
+    margin: 0;
+}
+
+.room-info-inventory-note strong {
+    color: #4b4564;
+}
+
+.room-info-history-section {
+    min-width: 0;
+}
+
+.room-info-history-heading {
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.room-info-service-filters {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 4px;
+    border: 1px solid #eeecf4;
+    border-radius: 10px;
+    background: #faf9fc;
+}
+
+.room-info-service-filters button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 31px;
+    padding: 5px 9px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: #777487;
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: background .18s ease, color .18s ease;
+}
+
+.room-info-service-filters button span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #efedf4;
+    color: #6f6a80;
+    font-size: 9px;
+}
+
+.room-info-service-filters button.active {
+    background: #fff;
+    color: var(--room-info-primary);
+    box-shadow: 0 2px 7px rgba(38, 30, 71, .08);
+}
+
+.room-info-service-filters button.active span {
+    background: var(--room-info-primary-soft);
+    color: var(--room-info-primary);
+}
+
+.room-info-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #eeecf3;
+    border-radius: 10px;
+}
+
+.room-info-table {
+    width: 100%;
+    min-width: 850px;
+    border-collapse: collapse;
+    background: #fff;
+    text-align: left;
+}
+
+.room-info-table thead th {
+    padding: 12px 13px;
+    border-bottom: 1px solid #eae8f0;
+    background: #f8f7fb;
+    color: #777487;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .45px;
+    white-space: nowrap;
+}
+
+.room-info-table tbody td {
+    padding: 13px;
+    border-bottom: 1px solid #f0eef4;
+    color: #555268;
+    font-size: 10px;
+    line-height: 1.55;
+    vertical-align: middle;
+}
+
+.room-info-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.room-info-table tbody tr:hover {
+    background: #fcfbff;
+}
+
+.room-info-service-date,
+.room-info-service-name,
+.room-info-service-cost {
+    color: #37344b;
+    font-size: 10px;
+    font-weight: 750;
+}
+
+.room-info-service-name {
+    display: block;
+    min-width: 105px;
+}
+
+.room-info-service-description,
+.room-info-service-notes {
+    min-width: 145px;
+    max-width: 260px;
+    overflow-wrap: anywhere;
+    color: #6f6d80;
+}
+
+.room-info-service-cost {
+    color: #827c97;
+    white-space: nowrap;
+}
+
+.room-info-service-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 8px;
+    border-radius: 999px;
+    font-size: 9px;
+    font-weight: 750;
+    white-space: nowrap;
+}
+
+.room-info-service-status.completed {
+    background: #eaf8f0;
+    color: #21865d;
+}
+
+.room-info-service-status.in-progress {
+    background: #fff4e4;
+    color: #a66a12;
+}
+
+.room-info-service-status.unknown {
+    background: #f1f0f5;
+    color: #777487;
+}
+
+.room-info-table-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 12px;
+    color: #858295;
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+.room-info-table-footer>div:first-child {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+}
+
+.room-info-table-footer>div:first-child svg {
+    flex: 0 0 auto;
+    margin-top: 1px;
+    color: #8f87b1;
+}
+
+.room-info-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 7px;
+    flex: 0 0 auto;
+}
+
+.room-info-pagination button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: 1px solid #e7e4ef;
+    border-radius: 7px;
+    background: #fff;
+    color: #625d78;
+    cursor: pointer;
+}
+
+.room-info-pagination button:hover:not(:disabled) {
+    border-color: #cfc5ff;
+    background: var(--room-info-primary-soft);
+    color: var(--room-info-primary);
+}
+
+.room-info-pagination button:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+
+.room-info-empty-list {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 150px;
+    padding: 25px 18px;
+    border: 1px dashed #e4e0ed;
+    border-radius: 11px;
+    background: #fcfbfe;
+    color: #8e899f;
+    text-align: center;
+}
+
+.room-info-empty-list>svg {
+    color: #a39abf;
+}
+
+.room-info-empty-list strong {
+    color: #4b475e;
+    font-size: 12px;
+    font-weight: 750;
+}
+
+.room-info-empty-list p {
+    max-width: 440px;
+    margin: 0;
+    color: #858195;
+    font-size: 10px;
+    line-height: 1.6;
+}
+
+.room-info-policy-card {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    overflow: hidden;
+    padding: 17px 19px;
+    border: 1px solid #e5defe;
+    border-radius: 13px;
+    background: linear-gradient(105deg, #f7f4ff 0%, #fbfaff 70%, #fff 100%);
+}
+
+.room-info-policy-mark {
+    flex: 0 0 auto;
+    width: 4px;
+    align-self: stretch;
+    min-height: 65px;
+    border-radius: 99px;
+    background: var(--room-info-primary);
+}
+
+.room-info-policy-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.room-info-policy-content h3 {
+    margin: 0;
+    color: #443b68;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.room-info-policy-content p {
+    margin: 6px 0 4px;
+    color: #68627d;
+    font-size: 10px;
+    line-height: 1.55;
+}
+
+.room-info-policy-content>span {
+    color: #858096;
+    font-size: 9px;
+    line-height: 1.5;
+}
+
+.room-info-policy-card .room-info-whatsapp-btn {
+    flex: 0 0 auto;
+}
+
+.room-info-page button:focus-visible,
+.room-info-page a:focus-visible {
+    outline: 3px solid rgba(109, 74, 255, .24);
+    outline-offset: 2px;
+}
+
+@media (max-width: 1050px) {
+    .room-info-top {
+        flex-direction: column;
+    }
+
+    .room-info-top-actions {
+        justify-content: flex-start;
+        width: 100%;
+    }
+}
+
+@media (max-width: 700px) {
+    .room-info-page {
+        gap: 15px;
+    }
+
+    .room-info-section {
+        padding: 15px;
+        border-radius: 12px;
+    }
+
+    .room-info-top-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .room-info-report-btn {
+        width: 100%;
+    }
+
+    .room-info-room-card {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .room-info-section-heading,
+    .room-info-history-heading {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .room-info-service-filters {
+        width: 100%;
+    }
+
+    .room-info-service-filters button {
+        flex: 1;
+        justify-content: center;
+        padding-inline: 5px;
+    }
+
+    .room-info-table-footer {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .room-info-pagination {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .room-info-policy-card {
+        align-items: flex-start;
+        flex-wrap: wrap;
+        padding: 14px;
+    }
+
+    .room-info-policy-mark {
+        min-height: 95px;
+    }
+
+    .room-info-policy-content {
+        flex: 1 1 calc(100% - 20px);
+    }
+
+    .room-info-policy-card .room-info-whatsapp-btn {
+        width: 100%;
+        margin-left: 19px;
+    }
+}

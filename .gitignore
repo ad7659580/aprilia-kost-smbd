@@ -1,0 +1,46 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build output
+dist/
+**/dist/
+coverage/
+**/coverage/
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# Local backups
+*.bak
+
+# OS files
+Thumbs.db
+.DS_Store
+
+# Temporary command artifacts
+/backend/dir
+/frontend/node
+/frontend/npm
+/frontend/tsc
+
+# Temporary archives
+/aprilia-kost-integrasi-batch-01.zip
+/aprilia-kost-integrasi-batch-01-fixed.zip
+/aprilia-kost-source.zip
+
+# Runtime uploads and generated receipts
+/storage/**
+!/storage/.gitkeep
+
+# Legacy RSI migration script
+/db/07_sql_auth_migration_login.sql
