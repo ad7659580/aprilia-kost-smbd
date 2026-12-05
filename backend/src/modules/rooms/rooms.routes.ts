@@ -4,6 +4,7 @@ import { authGuard } from '../../middlewares/authGuard';
 import { roleGuard } from '../../middlewares/roleGuard';
 import { validateRequest } from '../../middlewares/validate';
 import {
+  GetRoomsQuerySchema,
   CreateRoomSchema,
   UpdateRoomSchema,
   CreateFacilitySchema,
@@ -20,7 +21,7 @@ const router = Router();
 router.use(authGuard, roleGuard(['OWNER']));
 
 // Kamar
-router.get('/', roomsController.getAllRooms);
+router.get('/', validateRequest(GetRoomsQuerySchema), roomsController.getAllRooms);
 router.post('/', validateRequest(CreateRoomSchema), roomsController.createRoom);
 router.get('/:id', roomsController.getRoomById);
 router.patch('/:id', validateRequest(UpdateRoomSchema), roomsController.updateRoom);

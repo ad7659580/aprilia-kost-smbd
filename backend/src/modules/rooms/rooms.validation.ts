@@ -1,5 +1,15 @@
 import { z } from 'zod';
 
+export const GetRoomsQuerySchema = z.object({
+  query: z.object({
+    branchId: z.string().uuid('ID cabang harus berformat UUID').optional(),
+    occupancyStatus: z.enum(['KOSONG', 'TERISI', 'PERAWATAN']).optional(),
+    status: z.enum(['KOSONG', 'TERISI', 'PERAWATAN']).optional(),
+    page: z.coerce.number().int().min(1).optional(),
+    per_page: z.coerce.number().int().min(1).max(100).optional()
+  })
+});
+
 export const CreateRoomSchema = z.object({
   body: z.object({
     branchId: z.string().uuid('ID cabang harus berformat UUID'),

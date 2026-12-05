@@ -49,6 +49,13 @@ const RESULT_CODE_MAP: Record<string, ResultMapping> = {
   INVALID_DATE: { status: 422, code: 'ERR-VAL-11', message: 'Tanggal evaluasi tidak valid' },
   INVALID_OWNER: { status: 403, code: 'ERR-AUTHZ-01', message: 'Identitas pemilik tidak valid atau nonaktif' },
 
+  // Complaints
+  DUPLICATE_OPEN: { status: 409, code: 'ERR-CMP-02', message: 'Masih ada keluhan aktif untuk fasilitas yang sama' },
+  FACILITY_MISMATCH: { status: 422, code: 'ERR-CMP-01', message: 'Fasilitas tidak ditemukan pada kamar penghuni' },
+  INVALID_TRANSITION: { status: 409, code: 'ERR-CMP-03', message: 'Transisi status keluhan tidak valid' },
+  INVALID_SERVICE: { status: 422, code: 'ERR-CMP-03', message: 'Riwayat servis tidak valid atau bukan milik kamar keluhan' },
+  INVALID_COMPLAINT: { status: 404, code: 'ERR-CMP-03', message: 'Keluhan tidak ditemukan' },
+
   // System
   ERROR: { status: 500, code: 'ERR-DB-01', message: 'Terjadi kesalahan pada transaksi database' }
 };

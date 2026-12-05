@@ -17,7 +17,11 @@ const router = Router();
 router.use(authGuard, roleGuard(['OWNER']));
 
 router.get('/', residentsController.getAllResidents);
-router.post('/check-in', validateRequest(CheckinDirectSchema), residentsController.checkinDirect);
+router.post(
+  '/check-in',
+  validateRequest(CheckinDirectSchema, { fieldErrorCodes: { 'body.whatsapp': 'ERR-WA-01' } }),
+  residentsController.checkinDirect
+);
 router.post('/:id/check-out', validateRequest(CheckoutResidentSchema), residentsController.checkoutResident);
 router.get('/:id/pin', validateRequest(ResidentIdParamSchema), residentsController.revealPin);
 router.patch('/:id/pin', validateRequest(UpdatePinSchema), residentsController.updatePin);

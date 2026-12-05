@@ -12,16 +12,22 @@ export function errorHandler(
   // Zod Validation Error
   if (err instanceof ZodError) {
     const fieldErrors: Record<string, string> = {};
+    const fieldErrorCodes = (err as ZodError & { fieldErrorCodes?: Record<string, string> }).fieldErrorCodes;
+    let resolvedCode = 'ERR-VAL-01';
+
     err.errors.forEach((e) => {
       const pathKey = e.path.join('.') || 'body';
       fieldErrors[pathKey] = e.message;
+      if (resolvedCode === 'ERR-VAL-01' && fieldErrorCodes?.[pathKey]) {
+        resolvedCode = fieldErrorCodes[pathKey];
+      }
     });
 
     res.status(422).json({
       status: 'error',
-      code: 'ERR-VAL-01',
+      code: resolvedCode,
       statusCode: 422,
-      error_code: 'ERR-VAL-01',
+      error_code: resolvedCode,
       message: 'Validasi input gagal',
       errors: fieldErrors,
       details: fieldErrors

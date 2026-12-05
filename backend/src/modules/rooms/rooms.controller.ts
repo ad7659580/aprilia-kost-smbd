@@ -15,7 +15,7 @@ export class RoomsController {
   async getAllRooms(req: Request, res: Response, next: NextFunction) {
     try {
       const branchId = req.query.branchId as string | undefined;
-      const occupancyStatus = req.query.occupancyStatus as string | undefined;
+      const occupancyStatus = (req.query.occupancyStatus || req.query.status) as string | undefined;
       const data = await roomsService.getAllRooms({ branchId, occupancyStatus });
       sendSuccess(res, data, 'Daftar kamar berhasil diambil', 200);
     } catch (err) {

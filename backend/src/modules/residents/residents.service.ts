@@ -86,6 +86,15 @@ export class ResidentsService {
   async checkoutResident(ownerId: string, residentId: string, checkoutDate: string, actorType: 'OWNER' | 'SUPER_ADMIN' = 'OWNER') {
     const pool = await getDbPool();
 
+    const residentCheck = await pool
+      .request()
+      .input('residentId', mssql.UniqueIdentifier, residentId)
+      .query('SELECT ResidentId FROM dbo.penghuni WHERE ResidentId = @residentId');
+
+    if (residentCheck.recordset.length === 0) {
+      throw new AppError(404, 'ERR-AUTH-02', 'Data penghuni tidak ditemukan');
+    }
+
     // Dapatkan CheckInId aktif
     const checkinQuery = await pool
       .request()
@@ -142,6 +151,15 @@ export class ResidentsService {
     }
 
     const resident = res.recordset[0];
+
+    if (!resident.Active) {
+      throw new AppError(
+        409,
+        'ERR-OCC-02',
+        'PIN penghuni yang sudah check-out tidak dapat diakses'
+      );
+    }
+
     let plainPin: string;
     try {
       plainPin = decryptPin(resident.PinEncrypted);
