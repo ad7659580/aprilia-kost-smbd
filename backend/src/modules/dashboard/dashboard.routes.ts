@@ -9,15 +9,6 @@ const router = Router();
 
 router.use(authGuard, roleGuard(['OWNER']));
 
-router.get(
-  '/',
-  validateRequest(GetDashboardQuerySchema, {
-    fieldErrorCodes: {
-      'query.branch_id': 'ERR-VAL-08',
-      'query.branchId': 'ERR-VAL-08'
-    }
-  }),
-  dashboardController.getDashboard
-);
+router.get('/', validateRequest(GetDashboardQuerySchema), dashboardController.getDashboard);
 
 export default router;

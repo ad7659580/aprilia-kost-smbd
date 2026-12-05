@@ -196,7 +196,7 @@ export class ComplaintsService {
     if (!photoPath) {
       throw new AppError(
         404,
-        'ERR-FILE-02',
+        'ERR-FILE-01',
         'Dokumentasi foto keluhan tidak tersedia'
       );
     }

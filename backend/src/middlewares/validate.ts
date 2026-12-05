@@ -1,11 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { AnyZodObject } from 'zod';
 
-export interface ValidateRequestOptions {
-  fieldErrorCodes?: Record<string, string>;
-}
-
-export function validateRequest(schema: AnyZodObject, options?: ValidateRequestOptions) {
+export function validateRequest(schema: AnyZodObject) {
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
       const parsed = await schema.parseAsync({
@@ -18,9 +14,6 @@ export function validateRequest(schema: AnyZodObject, options?: ValidateRequestO
       req.params = parsed.params ?? req.params;
       next();
     } catch (error) {
-      if (options?.fieldErrorCodes && error && typeof error === 'object') {
-        (error as { fieldErrorCodes?: Record<string, string> }).fieldErrorCodes = options.fieldErrorCodes;
-      }
       next(error);
     }
   };

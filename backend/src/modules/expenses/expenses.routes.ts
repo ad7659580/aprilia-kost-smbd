@@ -10,10 +10,6 @@ const router = Router();
 router.use(authGuard, roleGuard(['OWNER']));
 
 router.get('/', expensesController.getAllExpenses);
-router.post(
-  '/',
-  validateRequest(CreateExpenseSchema, { fieldErrorCodes: { 'body.category': 'ERR-VAL-10' } }),
-  expensesController.createExpense
-);
+router.post('/', validateRequest(CreateExpenseSchema), expensesController.createExpense);
 
 export default router;

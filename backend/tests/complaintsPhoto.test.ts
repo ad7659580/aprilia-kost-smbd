@@ -22,7 +22,7 @@ describe('Complaints Photo Endpoints & Service (N104, N103, P069, P087)', () => 
     jest.clearAllMocks();
   });
 
-  it('TS-BE-N104: should throw 404 ERR-FILE-02 when complaint has no PhotoPath', async () => {
+  it('TS-BE-N104: should throw 404 ERR-FILE-01 when complaint has no PhotoPath', async () => {
     const mockReq = {
       input: jest.fn().mockReturnThis(),
       query: jest.fn().mockResolvedValue({
@@ -35,7 +35,7 @@ describe('Complaints Photo Endpoints & Service (N104, N103, P069, P087)', () => 
       complaintsService.getComplaintPhotoFile('00000000-0000-0000-0000-000000000104')
     ).rejects.toMatchObject({
       statusCode: 404,
-      code: 'ERR-FILE-02',
+      code: 'ERR-FILE-01',
       message: 'Dokumentasi foto keluhan tidak tersedia',
     });
 
