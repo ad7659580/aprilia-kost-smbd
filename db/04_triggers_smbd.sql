@@ -299,10 +299,38 @@ BEGIN
         @v_actor_type NVARCHAR(30);
 
     EXEC dbo.sp_validate_session_actor_smbd
-        @AllowedActorTypes = N'OWNER,SUPER_ADMIN,SYSTEM',
+        @AllowedActorTypes = N'OWNER,SUPER_ADMIN,RESIDENT,SYSTEM',
         @AllowSystem = 1,
         @ActorId = @v_actor_id OUTPUT,
         @ActorType = @v_actor_type OUTPUT;
+
+    -- RESIDENT hanya boleh mengisi ProofPath (unggah bukti transfer) pada
+    -- pembayaran TRANSFER miliknya yang masih MENUNGGU dan belum punya bukti.
+    IF @v_actor_type = N'RESIDENT' AND EXISTS
+    (
+        SELECT 1
+        FROM inserted AS i
+        INNER JOIN deleted AS d ON d.PaymentId = i.PaymentId
+        LEFT JOIN dbo.tagihan AS t ON t.InvoiceId = d.InvoiceId
+        LEFT JOIN dbo.check_ins AS ci ON ci.CheckInId = t.CheckInId
+        WHERE ci.ResidentId IS NULL
+           OR ci.ResidentId <> @v_actor_id
+           OR d.Method <> N'TRANSFER'
+           OR d.VerificationStatus <> N'MENUNGGU'
+           OR d.ProofPath IS NOT NULL
+           OR i.ProofPath IS NULL
+           OR i.InvoiceId <> d.InvoiceId
+           OR i.Amount <> d.Amount
+           OR i.Method <> d.Method
+           OR i.Period <> d.Period
+           OR i.SubmittedAt <> d.SubmittedAt
+           OR i.VerificationStatus <> d.VerificationStatus
+           OR i.VerifiedAt IS NOT NULL
+           OR i.VerifiedBy IS NOT NULL
+           OR i.VerifiedByActorType IS NOT NULL
+           OR i.RejectionReason IS NOT NULL
+    )
+        THROW 51024, 'RESIDENT_ONLY_ALLOWED_TO_UPLOAD_PROOF', 1;
 
     DECLARE @v_now DATETIME2(3) = SYSDATETIME();
 
