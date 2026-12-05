@@ -1,5 +1,6 @@
 import { getDbPool, mssql } from '../../core/database/pool';
 import { withActorContext } from '../../core/database/sessionContext';
+import { AppError } from '../../core/errors/appError';
 
 export class ExpensesService {
   async getAllExpenses(filters?: { branchId?: string; startDate?: string; endDate?: string }) {
@@ -40,6 +41,16 @@ export class ExpensesService {
     amount: number;
     description: string;
   }, actorType: 'OWNER' | 'SUPER_ADMIN' = 'OWNER') {
+    const pool = await getDbPool();
+    const branchCheck = await pool
+      .request()
+      .input('branchId', mssql.UniqueIdentifier, data.branchId)
+      .query('SELECT 1 FROM dbo.cabang WHERE BranchId = @branchId');
+
+    if (branchCheck.recordset.length === 0) {
+      throw new AppError(404, 'ERR-BRANCH-01', 'Cabang tidak ditemukan');
+    }
+
     // Wajib menggunakan withActorContext agar trg_audit_pengeluaran_insert tidak melempar galat 51041!
     return withActorContext({ actorId: ownerId, actorType }, async (tx) => {
       const req = new mssql.Request(tx);

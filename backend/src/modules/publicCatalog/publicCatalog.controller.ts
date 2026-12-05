@@ -6,11 +6,13 @@ import { sendSuccess } from '../../core/utils/response';
 export class PublicCatalogController {
   async getPublicRooms(req: Request, res: Response, next: NextFunction) {
     try {
-      const branchId = req.query.branchId as string | undefined;
+      const branchId = (req.query.branchId || req.query.branch_id) as string | undefined;
       const boardingType = req.query.boardingType as string | undefined;
       const roomType = req.query.roomType as string | undefined;
-      const minPrice = req.query.minPrice ? Number(req.query.minPrice) : undefined;
-      const maxPrice = req.query.maxPrice ? Number(req.query.maxPrice) : undefined;
+      const rawMinPrice = req.query.minPrice ?? req.query.min_price;
+      const rawMaxPrice = req.query.maxPrice ?? req.query.max_price;
+      const minPrice = rawMinPrice !== undefined ? Number(rawMinPrice) : undefined;
+      const maxPrice = rawMaxPrice !== undefined ? Number(rawMaxPrice) : undefined;
       const availability = req.query.availability as string | undefined;
 
       const data = await publicCatalogService.getPublicRooms({

@@ -60,6 +60,16 @@ export class RoomsService {
   }) {
     const pool = await getDbPool();
 
+    // Pastikan cabang tersedia sebelum insert kamar
+    const branchCheck = await pool
+      .request()
+      .input('branchId', mssql.UniqueIdentifier, data.branchId)
+      .query('SELECT 1 FROM dbo.cabang WHERE BranchId = @branchId');
+
+    if (branchCheck.recordset.length === 0) {
+      throw new AppError(404, 'ERR-BRANCH-01', 'Cabang tidak ditemukan');
+    }
+
     // Cek duplikasi nomor kamar dalam cabang yang sama
     const check = await pool
       .request()

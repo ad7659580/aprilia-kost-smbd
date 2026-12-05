@@ -3,6 +3,7 @@ import { z } from 'zod';
 export const CreateComplaintSchema = z.object({
   body: z.object({
     facilityId: z.string().uuid('ID fasilitas harus berupa UUID').optional().nullable(),
+    facility_id: z.string().uuid('ID fasilitas harus berupa UUID').optional().nullable(),
     description: z.string({ required_error: 'Deskripsi keluhan wajib diisi' }).min(1, 'Deskripsi tidak boleh kosong').max(1500)
   })
 });
