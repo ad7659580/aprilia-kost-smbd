@@ -15,11 +15,11 @@ export class ComplaintsController {
   async createComplaint(req: Request, res: Response, next: NextFunction) {
     try {
       const residentId = req.user!.sub;
-      const { facilityId, description } = req.body;
+      const { facilityId, facility_id, description } = req.body;
       const photoBuffer = req.file?.buffer;
 
       const data = await complaintsService.createComplaint(residentId, {
-        facilityId: facilityId || null,
+        facilityId: facilityId || facility_id || null,
         description,
         photoBuffer
       });

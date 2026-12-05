@@ -89,10 +89,15 @@ export class ResidentsService {
     const residentCheck = await pool
       .request()
       .input('residentId', mssql.UniqueIdentifier, residentId)
-      .query('SELECT ResidentId FROM dbo.penghuni WHERE ResidentId = @residentId');
+      .query('SELECT ResidentId, Active FROM dbo.penghuni WHERE ResidentId = @residentId');
 
     if (residentCheck.recordset.length === 0) {
       throw new AppError(404, 'ERR-AUTH-02', 'Data penghuni tidak ditemukan');
+    }
+
+    const resident = residentCheck.recordset[0];
+    if (resident.Active === false || resident.Active === 0) {
+      throw new AppError(409, 'ERR-OCC-02', 'Penghuni sudah melakukan check-out sebelumnya');
     }
 
     // Dapatkan CheckInId aktif
