@@ -60,6 +60,16 @@ export class RoomsService {
   }) {
     const pool = await getDbPool();
 
+    // Pastikan cabang tersedia sebelum insert kamar
+    const branchCheck = await pool
+      .request()
+      .input('branchId', mssql.UniqueIdentifier, data.branchId)
+      .query('SELECT 1 FROM dbo.cabang WHERE BranchId = @branchId');
+
+    if (branchCheck.recordset.length === 0) {
+      throw new AppError(404, 'ERR-BRANCH-01', 'Cabang tidak ditemukan');
+    }
+
     // Cek duplikasi nomor kamar dalam cabang yang sama
     const check = await pool
       .request()
@@ -186,19 +196,32 @@ export class RoomsService {
     );
   }
 
+
   async getPriceHistory(roomId: string) {
     const pool = await getDbPool();
     const result = await pool
       .request()
       .input('roomId', mssql.UniqueIdentifier, roomId)
       .query(`
-        SELECT r.PriceHistoryId, r.RoomId, r.OldPrice, r.NewPrice, r.EffectiveAt, r.ChangedBy,
-               o.FullName AS ChangedByName
-        FROM dbo.riwayat_harga_sewa r
-        JOIN dbo.akun_pemilik o ON o.OwnerId = r.ChangedBy
-        WHERE r.RoomId = @roomId
-        ORDER BY r.EffectiveAt DESC
-      `);
+      SELECT
+        r.PriceHistoryId,
+        r.RoomId,
+        r.OldPrice,
+        r.NewPrice,
+        r.EffectiveAt,
+        r.ChangedBy,
+        COALESCE(o.FullName, sa.FullName) AS ChangedByName
+      FROM dbo.riwayat_harga_sewa r
+      LEFT JOIN dbo.akun_pemilik o
+        ON o.OwnerId = r.ChangedBy
+        AND r.ChangedByActorType = N'OWNER'
+      LEFT JOIN dbo.akun_super_admin sa
+        ON sa.SuperAdminId = r.ChangedBy
+        AND r.ChangedByActorType = N'SUPER_ADMIN'
+      WHERE r.RoomId = @roomId
+      ORDER BY r.EffectiveAt DESC
+    `);
+
     return result.recordset;
   }
 

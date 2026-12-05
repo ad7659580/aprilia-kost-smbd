@@ -4,7 +4,9 @@ export const CheckinDirectSchema = z.object({
   body: z.object({
     fullName: z.string({ required_error: 'Nama lengkap wajib diisi' }).min(1).max(100),
     gender: z.enum(['PUTRA', 'PUTRI'], { required_error: 'Gender harus PUTRA atau PUTRI' }),
-    whatsapp: z.string({ required_error: 'Nomor WhatsApp wajib diisi' }).min(8).max(15),
+    whatsapp: z
+      .string({ required_error: 'Nomor WhatsApp wajib diisi' })
+      .regex(/^62\d{6,13}$/, 'Nomor WhatsApp harus diawali 62 dan terdiri dari 8-15 digit angka'),
     roomId: z.string({ required_error: 'ID kamar wajib diisi' }).uuid('ID kamar harus berformat UUID'),
     startDate: z.string({ required_error: 'Tanggal mulai sewa wajib diisi' }).regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal YYYY-MM-DD'),
     period: z.coerce.number().refine((val) => val === 3 || val === 6, {

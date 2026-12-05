@@ -42,10 +42,12 @@ function calculateNextLockout(lockoutJson: string | null): LockoutData {
       const parsed: LockoutData = JSON.parse(lockoutJson);
       const lockTimeStr = parsed.locked_until || parsed.lockedUntil;
       // Reset jika waktu lock sebelumnya sudah lewat
-      if (!lockTimeStr || new Date(lockTimeStr) <= new Date()) {
+      if (!lockTimeStr) {
         currentAttempts = parsed.failed_count ?? parsed.failedAttempts ?? 0;
+      } else if (new Date(lockTimeStr) <= new Date()) {
+        currentAttempts = 0;
       }
-    } catch (_) {}
+    } catch (_) { }
   }
 
   const nextAttempts = currentAttempts + 1;
