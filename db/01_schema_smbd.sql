@@ -17,7 +17,6 @@
 -- 4. Jika pemeriksaan gagal, seluruh script harus berhenti.
 -- ==============================================================
 
-:ON ERROR EXIT
 
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
