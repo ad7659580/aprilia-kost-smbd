@@ -190,6 +190,15 @@ export class ResidentsService {
     }
 
     const resident = res.recordset[0];
+
+    if (!resident.Active) {
+      throw new AppError(
+        409,
+        'ERR-OCC-02',
+        'PIN penghuni yang sudah check-out tidak dapat diperbarui'
+      );
+    }
+
     const plainPin = newPin ?? crypto.randomInt(100000, 1000000).toString(); const encryptedPin = encryptPin(plainPin);
 
     await pool

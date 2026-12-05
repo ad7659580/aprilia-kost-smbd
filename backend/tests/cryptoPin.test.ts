@@ -154,4 +154,98 @@ describe('cryptoPin Service & PIN Recovery', () => {
     expect(res.user.roomNo).toBe('A01');
     expect(typeof res.token).toBe('string');
   });
+
+  it('TS-BE-N132: updatePin should reject checked-out resident (Active=false) with 409 ERR-OCC-02 without updating DB or audit log', async () => {
+    const mockReq = {
+      input: jest.fn().mockReturnThis(),
+      query: jest.fn().mockResolvedValueOnce({
+        recordset: [
+          { ResidentId: '00000000-0000-0000-0000-000000000099', FullName: 'Penghuni Checkout', Active: false },
+        ],
+      }),
+    };
+    (getDbPool as jest.Mock).mockResolvedValue({ request: () => mockReq });
+
+    await expect(
+      residentsService.updatePin(
+        '00000000-0000-0000-0000-000000000002',
+        '00000000-0000-0000-0000-000000000099'
+      )
+    ).rejects.toMatchObject({
+      statusCode: 409,
+      code: 'ERR-OCC-02',
+    });
+
+    expect(mockReq.query).toHaveBeenCalledTimes(1);
+
+    expect(mockReq.query).not.toHaveBeenCalledWith(
+      expect.stringContaining('UPDATE dbo.penghuni')
+    );
+
+    // Pastikan hanya 1 SELECT dijalankan (tidak ada UPDATE PinEncrypted maupun INSERT audit_logs)
+    expect(mockReq.query).toHaveBeenCalledTimes(1);
+  });
+
+  it('TS-BE-P015: updatePin with empty body should generate 6-digit PIN for active resident and allow login', async () => {
+    let storedPinEncrypted = '';
+    const mockReq = {
+      input: jest.fn(function (this: any, name: string, _type: unknown, val: unknown) {
+        if (name === 'pin' && typeof val === 'string') {
+          storedPinEncrypted = val;
+        }
+        return this;
+      }),
+      query: jest
+        .fn()
+        .mockResolvedValueOnce({
+          recordset: [
+            { ResidentId: '00000000-0000-0000-0000-000000000001', FullName: 'Penghuni Aktif', Active: true },
+          ],
+        })
+        .mockResolvedValueOnce({ recordset: [] })
+        .mockResolvedValueOnce({ recordset: [] }),
+    };
+    (getDbPool as jest.Mock).mockResolvedValue({ request: () => mockReq });
+
+    const res = await residentsService.updatePin(
+      '00000000-0000-0000-0000-000000000002',
+      '00000000-0000-0000-0000-000000000001'
+    );
+
+    expect(res.pin).toMatch(/^\d{6}$/);
+    expect(mockReq.query).toHaveBeenCalledTimes(3);
+    expect(verifyPinTimingSafe(res.pin, storedPinEncrypted)).toBe(true);
+  });
+
+  it('TS-BE-P016: updatePin with explicit 6-digit PIN should store encrypted PIN for active resident', async () => {
+    let storedPinEncrypted = '';
+    const mockReq = {
+      input: jest.fn(function (this: any, name: string, _type: unknown, val: unknown) {
+        if (name === 'pin' && typeof val === 'string') {
+          storedPinEncrypted = val;
+        }
+        return this;
+      }),
+      query: jest
+        .fn()
+        .mockResolvedValueOnce({
+          recordset: [
+            { ResidentId: '00000000-0000-0000-0000-000000000001', FullName: 'Penghuni Aktif', Active: true },
+          ],
+        })
+        .mockResolvedValueOnce({ recordset: [] })
+        .mockResolvedValueOnce({ recordset: [] }),
+    };
+    (getDbPool as jest.Mock).mockResolvedValue({ request: () => mockReq });
+
+    const res = await residentsService.updatePin(
+      '00000000-0000-0000-0000-000000000002',
+      '00000000-0000-0000-0000-000000000001',
+      '654321'
+    );
+
+    expect(res.pin).toBe('654321');
+    expect(mockReq.query).toHaveBeenCalledTimes(3);
+    expect(verifyPinTimingSafe('654321', storedPinEncrypted)).toBe(true);
+  });
 });
