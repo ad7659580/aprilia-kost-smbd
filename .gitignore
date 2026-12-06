@@ -44,3 +44,5 @@ Thumbs.db
 
 # Legacy RSI migration script
 /db/07_sql_auth_migration_login.sql
+/db/06_seeds_smbd
+/db/06_seeds_smbd_demo_preserve_accounts
