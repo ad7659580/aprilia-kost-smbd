@@ -6,6 +6,40 @@ import { saveFileToStorage, detectFileType } from '../../core/storage/fileStorag
 import { env } from '../../config/env';
 import { AppError } from '../../core/errors/appError';
 
+/**
+ * Menyelaraskan OccupancyStatus kamar dengan servis DALAM_PERBAIKAN dan check-in aktif.
+ * Dipakai juga oleh modul keluhan saat keluhan ditautkan ke catatan servis.
+ */
+export async function syncRoomStatusWithServices(tx: mssql.Transaction, roomId: string) {
+  await new mssql.Request(tx)
+    .input('roomId', mssql.UniqueIdentifier, roomId)
+    .query(`
+      DECLARE @hasOpenService BIT = CASE WHEN EXISTS (
+        SELECT 1 FROM dbo.riwayat_servis
+        WHERE RoomId = @roomId AND Status = N'DALAM_PERBAIKAN'
+      ) THEN 1 ELSE 0 END;
+
+      DECLARE @hasActiveCheckin BIT = CASE WHEN EXISTS (
+        SELECT 1 FROM dbo.check_ins ci
+        WHERE ci.RoomId = @roomId
+          AND NOT EXISTS (SELECT 1 FROM dbo.check_outs co WHERE co.CheckInId = ci.CheckInId)
+      ) THEN 1 ELSE 0 END;
+
+      DECLARE @current NVARCHAR(10) = (SELECT OccupancyStatus FROM dbo.kamar WITH (UPDLOCK) WHERE RoomId = @roomId);
+
+      DECLARE @next NVARCHAR(10) =
+        CASE
+          WHEN @hasActiveCheckin = 1 THEN N'TERISI'
+          WHEN @hasOpenService = 1 THEN N'PERAWATAN'
+          WHEN @current = N'PERAWATAN' THEN N'KOSONG'
+          ELSE @current
+        END;
+
+      IF @next IS NOT NULL AND @next <> @current
+        UPDATE dbo.kamar SET OccupancyStatus = @next WHERE RoomId = @roomId;
+    `);
+}
+
 export class RoomsService {
   async getAllRooms(filters?: { branchId?: string; occupancyStatus?: string }) {
     const pool = await getDbPool();
@@ -367,33 +401,7 @@ export class RoomsService {
    * Kamar yang masih berpenghuni tetap TERISI (tidak boleh menjadi PERAWATAN).
    */
   private async syncRoomStatusWithServices(tx: mssql.Transaction, roomId: string) {
-    await new mssql.Request(tx)
-      .input('roomId', mssql.UniqueIdentifier, roomId)
-      .query(`
-        DECLARE @hasOpenService BIT = CASE WHEN EXISTS (
-          SELECT 1 FROM dbo.riwayat_servis
-          WHERE RoomId = @roomId AND Status = N'DALAM_PERBAIKAN'
-        ) THEN 1 ELSE 0 END;
-
-        DECLARE @hasActiveCheckin BIT = CASE WHEN EXISTS (
-          SELECT 1 FROM dbo.check_ins ci
-          WHERE ci.RoomId = @roomId
-            AND NOT EXISTS (SELECT 1 FROM dbo.check_outs co WHERE co.CheckInId = ci.CheckInId)
-        ) THEN 1 ELSE 0 END;
-
-        DECLARE @current NVARCHAR(10) = (SELECT OccupancyStatus FROM dbo.kamar WITH (UPDLOCK) WHERE RoomId = @roomId);
-
-        DECLARE @next NVARCHAR(10) =
-          CASE
-            WHEN @hasActiveCheckin = 1 THEN N'TERISI'
-            WHEN @hasOpenService = 1 THEN N'PERAWATAN'
-            WHEN @current = N'PERAWATAN' THEN N'KOSONG'
-            ELSE @current
-          END;
-
-        IF @next IS NOT NULL AND @next <> @current
-          UPDATE dbo.kamar SET OccupancyStatus = @next WHERE RoomId = @roomId;
-      `);
+    await syncRoomStatusWithServices(tx, roomId);
   }
 
   async updateService(serviceId: string, data: Partial<{ serviceDate: string; description: string; cost: number; status: string; note?: string | null }>) {

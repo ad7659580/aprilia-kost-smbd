@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 
 import OwnerLayout from '../../layouts/owner-layout'
+import { getOwnerSession } from '../../utils/kost-storage'
 import { getBranchesApi, type BranchApi } from '../../services/branches'
 import { getRoomsApi, type RoomApi } from '../../services/rooms'
 import {
@@ -69,6 +70,8 @@ function getErrorMessage(error: unknown) {
 }
 
 function RoomPhotosPage() {
+    // Hanya Super Admin (label OWNER) yang boleh menghapus foto.
+    const isSuperAdmin = getOwnerSession()?.role === 'super_admin'
     const { id } = useParams()
     const [searchParams] = useSearchParams()
     const fileInputRef = useRef<HTMLInputElement>(null)
@@ -705,9 +708,11 @@ function RoomPhotosPage() {
                                             <button type="button" title="Lihat foto" aria-label="Lihat foto" onClick={() => setSelectedPreview(photo.PhotoId)}>
                                                 <Eye size={17} />
                                             </button>
-                                            <button type="button" title="Hapus foto" aria-label="Hapus foto" onClick={() => void handleDeletePhoto(photo)} disabled={saving}>
-                                                <Trash2 size={17} />
-                                            </button>
+                                            {isSuperAdmin && (
+                                                <button type="button" title="Hapus foto" aria-label="Hapus foto" onClick={() => void handleDeletePhoto(photo)} disabled={saving}>
+                                                    <Trash2 size={17} />
+                                                </button>
+                                            )}
                                         </div>
 
                                         <label className="room-caption-label">Keterangan Foto (Caption)</label>

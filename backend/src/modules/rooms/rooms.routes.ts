@@ -25,7 +25,8 @@ router.get('/', validateRequest(GetRoomsQuerySchema), roomsController.getAllRoom
 router.post('/', validateRequest(CreateRoomSchema), roomsController.createRoom);
 router.get('/:id', roomsController.getRoomById);
 router.patch('/:id', validateRequest(UpdateRoomSchema), roomsController.updateRoom);
-router.delete('/:id', validateRequest(RoomIdParamSchema), roomsController.deleteRoom);
+// Hapus hanya untuk SUPER_ADMIN (OWNER/admin tidak boleh menghapus apa pun)
+router.delete('/:id', roleGuard(['SUPER_ADMIN']), validateRequest(RoomIdParamSchema), roomsController.deleteRoom);
 router.get('/:id/price-history', roomsController.getPriceHistory);
 
 // Fasilitas
@@ -41,6 +42,6 @@ router.post('/:id/services', validateRequest(CreateServiceSchema), roomsControll
 router.get('/:id/photos', validateRequest(RoomIdParamSchema), roomsController.getPhotos);
 router.post('/:id/photos', photoUpload, validateRequest(UploadPhotoSchema), roomsController.uploadPhoto);
 router.patch('/:id/photos/:photo_id', validateRequest(UpdatePhotoSchema), roomsController.updatePhoto);
-router.delete('/:id/photos/:photo_id', validateRequest(PhotoParamSchema), roomsController.deletePhoto);
+router.delete('/:id/photos/:photo_id', roleGuard(['SUPER_ADMIN']), validateRequest(PhotoParamSchema), roomsController.deletePhoto);
 
 export default router;

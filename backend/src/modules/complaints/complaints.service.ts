@@ -6,6 +6,7 @@ import {
 } from '../../core/storage/fileStorage';
 import { mapProcedureResult } from '../../core/errors/resultCodeMapper';
 import { AppError } from '../../core/errors/appError';
+import { syncRoomStatusWithServices } from '../rooms/rooms.service';
 
 export class ComplaintsService {
   async createComplaint(residentId: string, data: {
@@ -160,6 +161,17 @@ export class ComplaintsService {
 
       if (resultCode !== 'SUCCESS') {
         mapProcedureResult(resultCode);
+      }
+
+      // Selaraskan status kamar (PERAWATAN) dengan servis yang ditautkan.
+      if (data.serviceId) {
+        const roomRes = await new mssql.Request(tx)
+          .input('id', mssql.UniqueIdentifier, complaintId)
+          .query('SELECT RoomId FROM dbo.keluhan_fasilitas WHERE ComplaintId = @id');
+        const roomId = roomRes.recordset[0]?.RoomId as string | undefined;
+        if (roomId) {
+          await syncRoomStatusWithServices(tx, roomId);
+        }
       }
 
       return {

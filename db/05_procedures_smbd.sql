@@ -2581,7 +2581,9 @@ BEGIN
                 AND @p_status IN (N'DIPROSES', N'DITOLAK'))
             OR
             (@v_current = N'DIPROSES'
-                AND @p_status IN (N'SELESAI', N'DITOLAK'))
+                AND @p_status IN (N'DIPROSES', N'SELESAI', N'DITOLAK'))
+            -- DIPROSES -> DIPROSES diizinkan untuk memperbarui catatan
+            -- pengelola atau menautkan catatan servis tanpa mengubah status.
         )
         BEGIN
             IF @v_owns_transaction = 1

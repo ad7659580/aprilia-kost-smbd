@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Building2, BedDouble } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import OwnerLayout from '../../layouts/owner-layout'
+import { getOwnerSession } from '../../utils/kost-storage'
 import {
     createBranchApi,
     deleteBranchApi,
@@ -53,6 +54,8 @@ const ACTIVE_BRANCH_KEY = 'aprilia_kost_active_branch'
 const ALL_BRANCHES = 'ALL'
 
 function BranchesPage() {
+    // Hanya Super Admin (label OWNER) yang boleh menghapus data.
+    const isSuperAdmin = getOwnerSession()?.role === 'super_admin'
     const [activeTab, setActiveTab] = useState<'branches' | 'rooms'>('branches')
 
     const [branches, setBranches] = useState<Branch[]>([])
@@ -960,15 +963,17 @@ function BranchesPage() {
                                                                 Edit
                                                             </button>
 
+                                                            {isSuperAdmin && (
                                                             <button
-                                                                type="button"
-                                                                className="branch-delete-button"
-                                                                onClick={() =>
-                                                                    handleDeleteBranch(branch.branch_code)
-                                                                }
-                                                            >
-                                                                Hapus
-                                                            </button>
+                                                                    type="button"
+                                                                    className="branch-delete-button"
+                                                                    onClick={() =>
+                                                                        handleDeleteBranch(branch.branch_code)
+                                                                    }
+                                                                >
+                                                                    Hapus
+                                                                </button>
+                                                            )}
                                                         </div>
                                                     </td>
                                                 </tr>
@@ -1242,18 +1247,20 @@ function BranchesPage() {
                                                                 Edit
                                                             </button>
 
+                                                            {isSuperAdmin && (
                                                             <button
-                                                                type="button"
-                                                                className="branch-delete-button"
-                                                                onClick={() =>
-                                                                    handleDeleteRoom(
-                                                                        room.room_no,
-                                                                        room.branch_code
-                                                                    )
-                                                                }
-                                                            >
-                                                                Hapus
-                                                            </button>
+                                                                    type="button"
+                                                                    className="branch-delete-button"
+                                                                    onClick={() =>
+                                                                        handleDeleteRoom(
+                                                                            room.room_no,
+                                                                            room.branch_code
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    Hapus
+                                                                </button>
+                                                            )}
                                                         </div>
                                                     </td>
                                                 </tr>
