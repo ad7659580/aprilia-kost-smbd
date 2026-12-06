@@ -345,7 +345,22 @@ BEGIN
             RETURN;
         END;
 
+        -- Kamar dianggap tidak kosong bila status bukan KOSONG ATAU masih ada
+        -- check-in aktif (belum check-out). Mencegah dua penghuni di satu kamar
+        -- meskipun kolom OccupancyStatus sempat tidak sinkron.
         IF @v_occupancy <> N'KOSONG'
+           OR EXISTS
+           (
+                SELECT 1
+                FROM dbo.check_ins ci WITH (UPDLOCK, HOLDLOCK)
+                WHERE ci.RoomId = @p_room_id
+                  AND NOT EXISTS
+                  (
+                      SELECT 1
+                      FROM dbo.check_outs co
+                      WHERE co.CheckInId = ci.CheckInId
+                  )
+           )
         BEGIN
             IF @v_owns_transaction = 1
                 ROLLBACK TRANSACTION;
@@ -860,6 +875,18 @@ BEGIN
 
         IF @v_room_status IS NULL
            OR @v_room_status <> N'KOSONG'
+           OR EXISTS
+           (
+                SELECT 1
+                FROM dbo.check_ins ci WITH (UPDLOCK, HOLDLOCK)
+                WHERE ci.RoomId = @v_room_id
+                  AND NOT EXISTS
+                  (
+                      SELECT 1
+                      FROM dbo.check_outs co
+                      WHERE co.CheckInId = ci.CheckInId
+                  )
+           )
         BEGIN
             IF @v_started_transaction = 1
                 ROLLBACK TRANSACTION;

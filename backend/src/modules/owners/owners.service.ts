@@ -102,7 +102,10 @@ export class OwnersService {
     const nextActive = data.active !== undefined ? (data.active ? 1 : 0) : existing.Active;
 
     return withActorContext({ actorId: superAdminId, actorType: 'SUPER_ADMIN' }, async (tx) => {
-      const updatedRes = await new mssql.Request(tx)
+      // dbo.akun_pemilik memiliki trigger (trg_audit_owner_login), sehingga
+      // UPDATE tidak boleh memakai OUTPUT tanpa INTO (SQL Server error 334).
+      // Ambil hasil update melalui SELECT di transaksi yang sama.
+      await new mssql.Request(tx)
         .input('id', mssql.UniqueIdentifier, ownerId)
         .input('username', mssql.NVarChar(50), nextUsername)
         .input('fullName', mssql.NVarChar(100), nextFullName)
@@ -112,9 +115,12 @@ export class OwnersService {
           SET Username = @username,
               FullName = @fullName,
               Active = @active
-          OUTPUT inserted.OwnerId, inserted.Username, inserted.FullName, inserted.Active
           WHERE OwnerId = @id
         `);
+
+      const updatedRes = await new mssql.Request(tx)
+        .input('id', mssql.UniqueIdentifier, ownerId)
+        .query('SELECT OwnerId, Username, FullName, Active FROM dbo.akun_pemilik WHERE OwnerId = @id');
 
       // Jika dinonaktifkan, cabut semua sesi aktif owner tersebut
       if (nextActive === 0) {

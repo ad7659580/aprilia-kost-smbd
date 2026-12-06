@@ -4,7 +4,7 @@ export const CreateViolationTypeSchema = z.object({
   body: z.object({
     name: z.string().trim().min(2).max(100),
     description: z.string().trim().max(1000).nullable().optional(),
-    fineAmount: z.number().int().min(0),
+    fineAmount: z.number().int().gt(0, 'Nominal denda harus lebih dari Rp0'),
     isActive: z.boolean().optional().default(true)
   })
 });
@@ -16,7 +16,7 @@ export const UpdateViolationTypeSchema = z.object({
   body: z.object({
     name: z.string().trim().min(2).max(100).optional(),
     description: z.string().trim().max(1000).nullable().optional(),
-    fineAmount: z.number().int().min(0).optional(),
+    fineAmount: z.number().int().gt(0, 'Nominal denda harus lebih dari Rp0').optional(),
     isActive: z.boolean().optional()
   }).refine(
     (b) => b.name !== undefined || b.description !== undefined || b.fineAmount !== undefined || b.isActive !== undefined,

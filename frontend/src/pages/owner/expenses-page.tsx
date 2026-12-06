@@ -523,9 +523,6 @@ function ExpensesPage() {
                             )}
                         </table>
                     </div>
-                    <p className="expenses-note">
-                        Catatan pengeluaran hanya dapat ditambahkan. Fitur ubah dan hapus belum tersedia pada API backend.
-                    </p>
                 </section>
 
                 {showForm && (

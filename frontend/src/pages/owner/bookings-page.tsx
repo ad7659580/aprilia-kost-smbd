@@ -405,6 +405,14 @@ function BookingsPage() {
             return
         }
 
+        // Tahun rencana check-in booking: tahun berjalan atau satu tahun setelahnya.
+        const currentYear = new Date().getFullYear()
+        const plannedYear = Number(form.planned_checkin.slice(0, 4))
+        if (plannedYear !== currentYear && plannedYear !== currentYear + 1) {
+            alert(`Tahun rencana check-in harus ${currentYear} atau ${currentYear + 1}.`)
+            return
+        }
+
         if (form.planned_checkin < form.dp_date) {
             alert('Rencana check-in tidak boleh sebelum tanggal DP.')
             return
@@ -909,7 +917,12 @@ function BookingsPage() {
                                 <label>Rencana Check-in *</label>
                                 <input
                                     type="date"
-                                    min={form.dp_date}
+                                    min={
+                                        form.dp_date && form.dp_date > `${new Date().getFullYear()}-01-01`
+                                            ? form.dp_date
+                                            : `${new Date().getFullYear()}-01-01`
+                                    }
+                                    max={`${new Date().getFullYear() + 1}-12-31`}
                                     value={form.planned_checkin}
                                     onChange={e =>
                                         updateForm('planned_checkin', e.target.value)

@@ -4,6 +4,7 @@ import { withActorContext } from '../../core/database/sessionContext';
 import { encryptPin, decryptPin } from '../../core/security/cryptoPin';
 import { mapProcedureResult } from '../../core/errors/resultCodeMapper';
 import { AppError } from '../../core/errors/appError';
+import { generateUniqueResidentPin, assertResidentPinAvailable } from '../../core/security/residentPin';
 
 export class ResidentsService {
   async getAllResidents(filters?: { active?: boolean; search?: string }) {
@@ -47,7 +48,8 @@ export class ResidentsService {
     period: number;
   }, actorType: 'OWNER' | 'SUPER_ADMIN' = 'OWNER') {
     // Generate PIN 6 digit angka
-    const plainPin = crypto.randomInt(100000, 1000000).toString(); const encryptedPin = encryptPin(plainPin);
+    // PIN unik di antara penghuni aktif bernomor kamar sama (lintas cabang).
+    const plainPin = await generateUniqueResidentPin({ roomId: data.roomId }); const encryptedPin = encryptPin(plainPin);
 
     return withActorContext({ actorId: ownerId, actorType }, async (tx) => {
       const req = new mssql.Request(tx);
@@ -222,7 +224,10 @@ export class ResidentsService {
       );
     }
 
-    const plainPin = newPin ?? crypto.randomInt(100000, 1000000).toString(); const encryptedPin = encryptPin(plainPin);
+    if (newPin) {
+      await assertResidentPinAvailable(residentId, newPin);
+    }
+    const plainPin = newPin ?? await generateUniqueResidentPin({ residentId }); const encryptedPin = encryptPin(plainPin);
 
     await pool
       .request()

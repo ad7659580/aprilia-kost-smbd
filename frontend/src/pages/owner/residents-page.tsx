@@ -68,6 +68,7 @@ function ResidentsPage() {
     const [activeTab, setActiveTab] = useState<'active' | 'history'>('active')
     const [searchTerm, setSearchTerm] = useState('')
     const [showCheckinForm, setShowCheckinForm] = useState(false)
+    const [isSubmittingCheckin, setIsSubmittingCheckin] = useState(false)
 
     // State untuk tampilan dan pemulihan PIN
     const [selectedPin, setSelectedPin] = useState<Resident | null>(null)
@@ -203,9 +204,20 @@ function ResidentsPage() {
         (branch) => branch.branch_code === form.branch_code
     )
 
+    // Kamar yang masih memiliki penghuni aktif (belum check-out) dianggap terisi
+    // walaupun status kamar di data belum sinkron.
+    const occupiedRoomIds = useMemo(() => {
+        return new Set(
+            residents
+                .filter((resident) => resident.checkout_date === null && resident.room_id)
+                .map((resident) => resident.room_id),
+        )
+    }, [residents])
+
     const availableRooms = useMemo(() => {
         return rooms.filter((room) => {
             if (room.occupancy_status !== 'KOSONG') return false
+            if (room.room_id && occupiedRoomIds.has(room.room_id)) return false
             if (room.branch_code !== form.branch_code) return false
 
             if (selectedBranch?.boarding_type === 'PUTRA') {
@@ -218,7 +230,7 @@ function ResidentsPage() {
 
             return true
         })
-    }, [rooms, form.branch_code, form.gender, selectedBranch])
+    }, [rooms, form.branch_code, form.gender, selectedBranch, occupiedRoomIds])
 
     const filteredResidents = residents.filter((resident) => {
         const matchesBranch =
@@ -251,8 +263,19 @@ function ResidentsPage() {
         setShowCheckinForm(false)
     }
 
+    // Selalu ambil data kamar terbaru saat form check-in dibuka agar daftar
+    // kamar kosong sesuai kondisi database saat ini.
+    const openCheckinForm = () => {
+        setShowCheckinForm(true)
+        void loadMasterData().catch((error) => {
+            console.error('[RESIDENTS API]', error)
+        })
+    }
+
     // Check-in penghuni melalui backend.
     const handleCheckin = async () => {
+        if (isSubmittingCheckin) return
+
         if (
             !form.name.trim() ||
             !form.whatsapp.trim() ||
@@ -272,6 +295,13 @@ function ResidentsPage() {
             return
         }
 
+        // Tahun tanggal check-in wajib sama dengan tahun berjalan.
+        const checkinYear = new Date().getFullYear()
+        if (Number(form.start_date.slice(0, 4)) !== checkinYear) {
+            alert(`Tahun tanggal check-in harus ${checkinYear}.`)
+            return
+        }
+
         const whatsapp = form.whatsapp.trim()
 
         if (!/^\d+$/.test(whatsapp) || !/^(62|0)\d{8,13}$/.test(whatsapp)) {
@@ -285,7 +315,11 @@ function ResidentsPage() {
                 item.branch_code === form.branch_code,
         )
 
-        if (!room || room.occupancy_status !== 'KOSONG') {
+        if (
+            !room ||
+            room.occupancy_status !== 'KOSONG' ||
+            (room.room_id && occupiedRoomIds.has(room.room_id))
+        ) {
             alert('Kamar sudah tidak tersedia. Silakan pilih kamar lain.')
             return
         }
@@ -299,6 +333,7 @@ function ResidentsPage() {
             ? `62${whatsapp.slice(1)}`
             : whatsapp
 
+        setIsSubmittingCheckin(true)
         try {
             const result = await checkinResidentApi({
                 fullName: form.name.trim(),
@@ -344,6 +379,12 @@ function ResidentsPage() {
                     ? error.message
                     : 'Gagal melakukan check-in penghuni.',
             )
+            // Muat ulang agar kamar yang ternyata sudah terisi hilang dari daftar.
+            void loadMasterData().catch((refreshError) => {
+                console.error('[RESIDENTS API]', refreshError)
+            })
+        } finally {
+            setIsSubmittingCheckin(false)
         }
     }
 
@@ -513,7 +554,7 @@ function ResidentsPage() {
 
                     <button
                         className="residents-primary-button"
-                        onClick={() => setShowCheckinForm(true)}
+                        onClick={openCheckinForm}
                     >
                         + Check-in Penghuni
                     </button>
@@ -729,7 +770,7 @@ function ResidentsPage() {
                                 ))}
                             </select>
 
-                            {form.branch_code && availableRooms.length === 0 && (
+                            {form.branch_code && !isLoadingData && availableRooms.length === 0 && (
                                 <small className="residents-warning">
                                     Tidak ada kamar kosong yang sesuai dengan pilihan.
                                 </small>
@@ -738,6 +779,8 @@ function ResidentsPage() {
                             <label>Tanggal Mulai Sewa</label>
                             <input
                                 type="date"
+                                min={`${new Date().getFullYear()}-01-01`}
+                                max={`${new Date().getFullYear()}-12-31`}
                                 value={form.start_date}
                                 onChange={(e) => setForm({
                                     ...form,
@@ -767,8 +810,9 @@ function ResidentsPage() {
                                 <button
                                     className="residents-primary-button"
                                     onClick={handleCheckin}
+                                    disabled={isSubmittingCheckin}
                                 >
-                                    Simpan Check-in
+                                    {isSubmittingCheckin ? 'Menyimpan...' : 'Simpan Check-in'}
                                 </button>
                             </div>
                         </div>

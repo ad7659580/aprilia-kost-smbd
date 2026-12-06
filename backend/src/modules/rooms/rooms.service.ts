@@ -125,6 +125,41 @@ export class RoomsService {
       );
     }
 
+    // Status TERISI/KOSONG harus sesuai dengan check-in aktif agar kamar
+    // berpenghuni tidak dapat dipakai check-in ulang (dan sebaliknya).
+    if (
+      data.occupancyStatus !== undefined &&
+      data.occupancyStatus !== existing.OccupancyStatus
+    ) {
+      const pool = await getDbPool();
+      const activeCheckin = await pool
+        .request()
+        .input('roomId', mssql.UniqueIdentifier, id)
+        .query(`
+          SELECT TOP 1 1 AS HasActive
+          FROM dbo.check_ins ci
+          WHERE ci.RoomId = @roomId
+            AND NOT EXISTS (SELECT 1 FROM dbo.check_outs co WHERE co.CheckInId = ci.CheckInId)
+        `);
+      const hasActiveCheckin = activeCheckin.recordset.length > 0;
+
+      if (hasActiveCheckin && data.occupancyStatus !== 'TERISI') {
+        throw new AppError(
+          409,
+          'ERR-OCC-01',
+          'Kamar masih memiliki penghuni aktif. Lakukan check-out terlebih dahulu sebelum mengubah status kamar.'
+        );
+      }
+
+      if (!hasActiveCheckin && data.occupancyStatus === 'TERISI') {
+        throw new AppError(
+          409,
+          'ERR-OCC-01',
+          'Status Terisi hanya dapat diberikan melalui proses check-in penghuni.'
+        );
+      }
+    }
+
     // Tetap gunakan actor context untuk trigger riwayat harga sewa.
     return withActorContext(
       { actorId: ownerId, actorType },
@@ -300,8 +335,10 @@ export class RoomsService {
   async addService(roomId: string, data: { serviceDate: string; description: string; cost: number; status: string; note?: string | null }) {
     await this.getRoomById(roomId);
     const pool = await getDbPool();
-    const result = await pool
-      .request()
+    const tx = new mssql.Transaction(pool);
+    await tx.begin();
+    try {
+    const result = await new mssql.Request(tx)
       .input('roomId', mssql.UniqueIdentifier, roomId)
       .input('date', mssql.Date, data.serviceDate)
       .input('desc', mssql.NVarChar(mssql.MAX), data.description)
@@ -313,7 +350,50 @@ export class RoomsService {
         OUTPUT inserted.*
         VALUES (NEWID(), @roomId, @date, @desc, @cost, @status, @note)
       `);
+    await this.syncRoomStatusWithServices(tx, roomId);
+    await tx.commit();
     return result.recordset[0];
+    } catch (err) {
+      try { await tx.rollback(); } catch (_) { /* sudah di-rollback */ }
+      throw err;
+    }
+  }
+
+  /**
+   * Menyelaraskan status kamar dengan riwayat servis:
+   * - Ada servis DALAM_PERBAIKAN dan kamar tidak berpenghuni -> PERAWATAN.
+   * - Tidak ada servis DALAM_PERBAIKAN -> TERISI bila ada check-in aktif,
+   *   selain itu kamar berstatus PERAWATAN dikembalikan ke KOSONG.
+   * Kamar yang masih berpenghuni tetap TERISI (tidak boleh menjadi PERAWATAN).
+   */
+  private async syncRoomStatusWithServices(tx: mssql.Transaction, roomId: string) {
+    await new mssql.Request(tx)
+      .input('roomId', mssql.UniqueIdentifier, roomId)
+      .query(`
+        DECLARE @hasOpenService BIT = CASE WHEN EXISTS (
+          SELECT 1 FROM dbo.riwayat_servis
+          WHERE RoomId = @roomId AND Status = N'DALAM_PERBAIKAN'
+        ) THEN 1 ELSE 0 END;
+
+        DECLARE @hasActiveCheckin BIT = CASE WHEN EXISTS (
+          SELECT 1 FROM dbo.check_ins ci
+          WHERE ci.RoomId = @roomId
+            AND NOT EXISTS (SELECT 1 FROM dbo.check_outs co WHERE co.CheckInId = ci.CheckInId)
+        ) THEN 1 ELSE 0 END;
+
+        DECLARE @current NVARCHAR(10) = (SELECT OccupancyStatus FROM dbo.kamar WITH (UPDLOCK) WHERE RoomId = @roomId);
+
+        DECLARE @next NVARCHAR(10) =
+          CASE
+            WHEN @hasActiveCheckin = 1 THEN N'TERISI'
+            WHEN @hasOpenService = 1 THEN N'PERAWATAN'
+            WHEN @current = N'PERAWATAN' THEN N'KOSONG'
+            ELSE @current
+          END;
+
+        IF @next IS NOT NULL AND @next <> @current
+          UPDATE dbo.kamar SET OccupancyStatus = @next WHERE RoomId = @roomId;
+      `);
   }
 
   async updateService(serviceId: string, data: Partial<{ serviceDate: string; description: string; cost: number; status: string; note?: string | null }>) {
@@ -328,8 +408,10 @@ export class RoomsService {
     }
     const curr = existing.recordset[0];
 
-    const updated = await pool
-      .request()
+    const tx = new mssql.Transaction(pool);
+    await tx.begin();
+    try {
+    const updated = await new mssql.Request(tx)
       .input('id', mssql.UniqueIdentifier, serviceId)
       .input('date', mssql.Date, data.serviceDate || curr.ServiceDate)
       .input('desc', mssql.NVarChar(mssql.MAX), data.description || curr.Description)
@@ -342,7 +424,13 @@ export class RoomsService {
         OUTPUT inserted.*
         WHERE ServiceId = @id
       `);
+    await this.syncRoomStatusWithServices(tx, curr.RoomId);
+    await tx.commit();
     return updated.recordset[0];
+    } catch (err) {
+      try { await tx.rollback(); } catch (_) { /* sudah di-rollback */ }
+      throw err;
+    }
   }
 
   // --- PRD Modul 13.5: Manajemen Foto Kamar ---

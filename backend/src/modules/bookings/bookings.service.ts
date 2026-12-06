@@ -1,8 +1,10 @@
+import crypto from 'crypto';
 import { getDbPool, mssql } from '../../core/database/pool';
 import { withActorContext } from '../../core/database/sessionContext';
 import { encryptPin } from '../../core/security/cryptoPin';
 import { mapProcedureResult } from '../../core/errors/resultCodeMapper';
 import { AppError } from '../../core/errors/appError';
+import { generateUniqueResidentPin } from '../../core/security/residentPin';
 
 export class BookingsService {
   async getAllBookings(filters?: { branchId?: string; status?: string; roomId?: string }) {
@@ -150,7 +152,15 @@ export class BookingsService {
   }
 
   async convertBookingToCheckin(ownerId: string, bookingId: string, startDate: string, actorType: 'OWNER' | 'SUPER_ADMIN' = 'OWNER') {
-    const plainPin = Math.floor(100000 + Math.random() * 900000).toString();
+    // PIN unik di antara penghuni aktif bernomor kamar sama (lintas cabang).
+    const pool = await getDbPool();
+    const bookingRoom = await pool
+      .request()
+      .input('bookingId', mssql.UniqueIdentifier, bookingId)
+      .query('SELECT RoomId FROM dbo.booking WHERE BookingId = @bookingId');
+    const plainPin = bookingRoom.recordset.length > 0
+      ? await generateUniqueResidentPin({ roomId: bookingRoom.recordset[0].RoomId })
+      : crypto.randomInt(100000, 1000000).toString();
     const encryptedPin = encryptPin(plainPin);
 
     return withActorContext({ actorId: ownerId, actorType }, async (tx) => {

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isCheckinYear } from '../../core/utils/dateYear';
 
 export const CheckinDirectSchema = z.object({
   body: z.object({
@@ -8,7 +9,9 @@ export const CheckinDirectSchema = z.object({
       .string({ required_error: 'Nomor WhatsApp wajib diisi' })
       .regex(/^62\d{6,13}$/, 'Nomor WhatsApp harus diawali 62 dan terdiri dari 8-15 digit angka'),
     roomId: z.string({ required_error: 'ID kamar wajib diisi' }).uuid('ID kamar harus berformat UUID'),
-    startDate: z.string({ required_error: 'Tanggal mulai sewa wajib diisi' }).regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal YYYY-MM-DD'),
+    startDate: z.string({ required_error: 'Tanggal mulai sewa wajib diisi' }).regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal YYYY-MM-DD').refine(isCheckinYear, {
+      message: 'Tahun tanggal check-in harus sama dengan tahun berjalan'
+    }),
     period: z.coerce.number().refine((val) => val === 3 || val === 6, {
       message: 'Periode sewa hanya boleh 3 atau 6 bulan'
     })

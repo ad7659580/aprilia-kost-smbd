@@ -238,12 +238,15 @@ export class AuthService {
   async residentLogin(roomNo: string, pin: string) {
     const pool = await getDbPool();
 
-    // Cari penghuni dengan check-in aktif di kamar tersebut
+    // Nomor kamar yang sama dapat dipakai di beberapa cabang (mis. A5 di
+    // Aprilia Kost 1, 2, 3). Ambil SEMUA penghuni aktif bernomor kamar tersebut
+    // lalu cocokkan PIN ke masing-masing, sehingga setiap PIN terhubung dengan
+    // penghuni dan cabangnya sendiri (bukan hanya penghuni check-in terakhir).
     const result = await pool
       .request()
       .input('roomNo', mssql.NVarChar(20), roomNo)
       .query(`
-        SELECT TOP 1
+        SELECT
           p.ResidentId, p.FullName, p.Gender, p.WhatsApp, p.PinEncrypted, p.Active, p.LockOutFields,
           ci.CheckInId, ci.RoomId, k.RoomNo, c.BranchId, c.Name AS BranchName
         FROM dbo.kamar k
@@ -262,23 +265,48 @@ export class AuthService {
       throw new AppError(401, 'ERR-AUTH-02', 'Nomor kamar tidak memiliki penghuni aktif');
     }
 
-    const resident = result.recordset[0];
+    const candidates = result.recordset;
 
-    // Cek lockout
-    checkLockout(resident.LockOutFields);
+    const isLocked = (lockoutJson: string | null) => {
+      try {
+        checkLockout(lockoutJson);
+        return false;
+      } catch (err) {
+        if (err instanceof AppError && err.statusCode === 423) return true;
+        throw err;
+      }
+    };
 
-    // Bandingkan PIN
-    const isMatch = verifyPinTimingSafe(pin, resident.PinEncrypted);
+    const unlocked = candidates.filter((c) => !isLocked(c.LockOutFields));
+    const matches = unlocked.filter((c) => verifyPinTimingSafe(pin, c.PinEncrypted));
 
-    if (!isMatch) {
-      const nextLockout = calculateNextLockout(resident.LockOutFields);
-      await pool
-        .request()
-        .input('residentId', mssql.UniqueIdentifier, resident.ResidentId)
-        .input('lockout', mssql.NVarChar(mssql.MAX), JSON.stringify(nextLockout))
-        .query('UPDATE dbo.penghuni SET LockOutFields = @lockout WHERE ResidentId = @residentId');
+    if (matches.length > 1) {
+      throw new AppError(
+        409,
+        'ERR-AUTH-02',
+        'PIN tidak dapat dibedakan antar cabang. Hubungi pengelola untuk memperbarui PIN Anda.'
+      );
+    }
 
-      if (nextLockout.lockedUntil) {
+    if (matches.length === 0) {
+      // Semua penghuni bernomor kamar ini sedang terkunci: tampilkan pesan lockout.
+      if (unlocked.length === 0) {
+        checkLockout(candidates[0].LockOutFields);
+      }
+
+      // Tambah hitungan gagal untuk penghuni yang tidak terkunci di nomor kamar ini.
+      let anyNewlyLocked = false;
+      for (const candidate of unlocked) {
+        const nextLockout = calculateNextLockout(candidate.LockOutFields);
+        if (nextLockout.lockedUntil) anyNewlyLocked = true;
+        await pool
+          .request()
+          .input('residentId', mssql.UniqueIdentifier, candidate.ResidentId)
+          .input('lockout', mssql.NVarChar(mssql.MAX), JSON.stringify(nextLockout))
+          .query('UPDATE dbo.penghuni SET LockOutFields = @lockout WHERE ResidentId = @residentId');
+      }
+
+      if (anyNewlyLocked && candidates.length === 1) {
         throw new AppError(
           423,
           'ERR-AUTH-03',
@@ -289,6 +317,8 @@ export class AuthService {
 
       throw new AppError(401, 'ERR-AUTH-02', 'Nomor kamar atau PIN salah');
     }
+
+    const resident = matches[0];
 
     // Reset lockout jika sukses
     if (resident.LockOutFields) {

@@ -202,6 +202,8 @@ describe('cryptoPin Service & PIN Recovery', () => {
             { ResidentId: '00000000-0000-0000-0000-000000000001', FullName: 'Penghuni Aktif', Active: true },
           ],
         })
+        // Cek keunikan PIN antar penghuni aktif bernomor kamar sama
+        .mockResolvedValueOnce({ recordset: [] })
         .mockResolvedValueOnce({ recordset: [] })
         .mockResolvedValueOnce({ recordset: [] }),
     };
@@ -213,7 +215,7 @@ describe('cryptoPin Service & PIN Recovery', () => {
     );
 
     expect(res.pin).toMatch(/^\d{6}$/);
-    expect(mockReq.query).toHaveBeenCalledTimes(3);
+    expect(mockReq.query).toHaveBeenCalledTimes(4);
     expect(verifyPinTimingSafe(res.pin, storedPinEncrypted)).toBe(true);
   });
 
@@ -233,6 +235,8 @@ describe('cryptoPin Service & PIN Recovery', () => {
             { ResidentId: '00000000-0000-0000-0000-000000000001', FullName: 'Penghuni Aktif', Active: true },
           ],
         })
+        // Cek keunikan PIN antar penghuni aktif bernomor kamar sama
+        .mockResolvedValueOnce({ recordset: [] })
         .mockResolvedValueOnce({ recordset: [] })
         .mockResolvedValueOnce({ recordset: [] }),
     };
@@ -245,7 +249,7 @@ describe('cryptoPin Service & PIN Recovery', () => {
     );
 
     expect(res.pin).toBe('654321');
-    expect(mockReq.query).toHaveBeenCalledTimes(3);
+    expect(mockReq.query).toHaveBeenCalledTimes(4);
     expect(verifyPinTimingSafe('654321', storedPinEncrypted)).toBe(true);
   });
 });

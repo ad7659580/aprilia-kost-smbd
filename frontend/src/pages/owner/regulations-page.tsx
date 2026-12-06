@@ -9,6 +9,9 @@ import {
     type RegulationApi,
 } from '../../services/regulations'
 
+
+const REGULATION_KEY_PATTERN = /^[A-Z0-9]+(_[A-Z0-9]+)*$/
+
 export default function RegulationsPage() {
     const isSuperAdmin = getOwnerSession()?.role === 'super_admin'
     const [items, setItems] = useState<RegulationApi[]>([])
@@ -45,9 +48,14 @@ export default function RegulationsPage() {
         e.preventDefault()
         setError('')
         setFeedback('')
+        const trimmedKey = regulationKey.trim()
+        if (!REGULATION_KEY_PATTERN.test(trimmedKey)) {
+            setError('Kunci peraturan wajib huruf kapital dan dipisahkan underscore (_), contoh: JAM_MALAM.')
+            return
+        }
         try {
             await createRegulationApi({
-                regulationKey,
+                regulationKey: trimmedKey,
                 regulationValue,
                 description: description || null,
                 isActive: true,
@@ -139,6 +147,8 @@ export default function RegulationsPage() {
                                 value={regulationKey}
                                 onChange={(e) => setRegulationKey(e.target.value)}
                                 required
+                                pattern="[A-Z0-9]+(_[A-Z0-9]+)*"
+                                title="Gunakan huruf kapital dan underscore (_), contoh: JAM_MALAM"
                                 style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
                             />
                             <input

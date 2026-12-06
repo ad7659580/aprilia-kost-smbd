@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isBookingYear } from '../../core/utils/dateYear';
 
 export const CreateBookingSchema = z.object({
   body: z.object({
@@ -9,7 +10,9 @@ export const CreateBookingSchema = z.object({
     period: z.coerce.number().refine((val) => val === 3 || val === 6, {
       message: 'Periode sewa hanya boleh 3 atau 6 bulan'
     }),
-    plannedCheckin: z.string({ required_error: 'Rencana check-in wajib diisi' }).regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal YYYY-MM-DD'),
+    plannedCheckin: z.string({ required_error: 'Rencana check-in wajib diisi' }).regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal YYYY-MM-DD').refine(isBookingYear, {
+      message: 'Tahun rencana check-in booking harus tahun berjalan atau satu tahun setelahnya'
+    }),
     dpAmount: z.coerce.number().positive('Nominal DP harus lebih dari 0'),
     dpDate: z.string({ required_error: 'Tanggal DP wajib diisi' }).regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal YYYY-MM-DD')
   })

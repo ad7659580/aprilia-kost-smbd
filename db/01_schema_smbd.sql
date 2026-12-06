@@ -561,7 +561,7 @@ CREATE TABLE dbo.jenis_pelanggaran
     CONSTRAINT FK_jenis_pelanggaran_aktor
         FOREIGN KEY (CreatedBy, CreatedByActorType)
         REFERENCES dbo.aktor_sistem(ActorId, ActorType),    
-    CONSTRAINT CK_jenis_pelanggaran_Fine CHECK (FineAmount >= 0)
+    CONSTRAINT CK_jenis_pelanggaran_Fine CHECK (FineAmount > 0)
 );
 
 -- --------------------------------------------------------------

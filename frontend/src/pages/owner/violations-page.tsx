@@ -67,11 +67,16 @@ export default function ViolationsPage() {
         e.preventDefault()
         setError('')
         setFeedback('')
+        const fineAmount = Number(typeFine)
+        if (!Number.isInteger(fineAmount) || fineAmount <= 0) {
+            setError('Nominal denda harus lebih dari Rp0.')
+            return
+        }
         try {
             await createViolationTypeApi({
                 name: typeName,
                 description: typeDesc || null,
-                fineAmount: Number(typeFine),
+                fineAmount,
                 isActive: true,
             })
             setTypeName('')
@@ -340,7 +345,7 @@ export default function ViolationsPage() {
                                     />
                                     <input
                                         type="number"
-                                        min={0}
+                                        min={1}
                                         placeholder="Nominal denda (Rp)"
                                         value={typeFine}
                                         onChange={(e) => setTypeFine(e.target.value)}

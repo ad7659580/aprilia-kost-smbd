@@ -205,7 +205,9 @@ function RoomCatalogPage() {
         setSearchParams(next, { replace: true })
     }
 
-    const handleApplyFilter = () => {
+    // Menerapkan seluruh filter (cabang, jenis, harga) bersama urutan agar
+    // pengurutan selalu berlaku pada hasil filter yang sedang dipilih.
+    const handleApplyFilter = (sortValue: string = sortInput) => {
         setFilterError('')
         const min = minPriceInput ? Number(minPriceInput) : 0
         const max = maxPriceInput ? Number(maxPriceInput) : 0
@@ -225,7 +227,7 @@ function RoomCatalogPage() {
         if (typeInput !== 'ALL') next.set('type', typeInput)
         if (min > 0) next.set('min', String(min))
         if (max > 0) next.set('max', String(max))
-        if (sortInput !== 'PRICE_ASC') next.set('sort', sortInput)
+        if (sortValue !== 'PRICE_ASC') next.set('sort', sortValue)
         setSearchParams(next, { replace: true })
     }
 
@@ -312,7 +314,7 @@ function RoomCatalogPage() {
                         </div>
                     </div>
 
-                    <button type="button" className="catalog-apply-btn" onClick={handleApplyFilter}>
+                    <button type="button" className="catalog-apply-btn" onClick={() => handleApplyFilter()}>
                         <Filter size={14} /> Terapkan Filter
                     </button>
                     <button type="button" className="catalog-reset-btn" onClick={handleResetFilter}>
@@ -332,11 +334,7 @@ function RoomCatalogPage() {
                         <select id="catalog-sort" value={sortInput} onChange={event => {
                             const value = event.target.value
                             setSortInput(value)
-                            const next = new URLSearchParams(searchParams)
-                            if (value === 'PRICE_ASC') next.delete('sort')
-                            else next.set('sort', value)
-                            next.delete('page')
-                            setSearchParams(next, { replace: true })
+                            handleApplyFilter(value)
                         }}>
                             <option value="PRICE_ASC">Harga Terendah</option>
                             <option value="PRICE_DESC">Harga Tertinggi</option>
