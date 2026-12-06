@@ -46,3 +46,7 @@ Thumbs.db
 /db/07_sql_auth_migration_login.sql
 /db/06_seeds_smbd
 /db/06_seeds_smbd_demo_preserve_accounts
+
+# Local seed backups / prep scripts
+db/06_seeds_smbd_original_backup.sql
+db/prepare_06_demo_preserve_accounts.ps1
