@@ -15,6 +15,8 @@ export interface RoomApi {
     RoomType: string
     Area: number
     OccupancyStatus: OccupancyStatus
+    /** Ada servis berstatus DALAM_PERBAIKAN untuk kamar ini. */
+    HasOpenService?: boolean
     ActiveBookingMarker: number
     RentPrice: number
 }

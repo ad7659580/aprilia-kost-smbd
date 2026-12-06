@@ -38,6 +38,7 @@ type Room = {
     area: number
     rent_price: number
     occupancy_status: 'KOSONG' | 'TERISI' | 'PERAWATAN'
+    has_open_service: boolean
     branch_code: string
 }
 
@@ -189,6 +190,7 @@ function BranchesPage() {
                     area: Number(room.Area),
                     rent_price: Number(room.RentPrice),
                     occupancy_status: room.OccupancyStatus,
+                    has_open_service: Boolean(room.HasOpenService),
                     branch_code:
                         branchCodeById.get(room.BranchId) ?? '',
                 }))
@@ -323,7 +325,10 @@ function BranchesPage() {
 
             const matchStatus =
                 roomStatusFilter === 'ALL' ||
-                room.occupancy_status === roomStatusFilter
+                room.occupancy_status === roomStatusFilter ||
+                // Kamar berpenghuni dengan servis DALAM_PERBAIKAN tetap TERISI,
+                // tetapi tetap ditampilkan saat memfilter Perawatan.
+                (roomStatusFilter === 'PERAWATAN' && room.has_open_service)
 
             return matchBranch && matchStatus
         })
@@ -685,6 +690,8 @@ function BranchesPage() {
                 area: Number(savedRoom.Area),
                 rent_price: Number(savedRoom.RentPrice),
                 occupancy_status: savedRoom.OccupancyStatus,
+                has_open_service:
+                    rooms.find((room) => room.room_id === savedRoom.RoomId)?.has_open_service ?? false,
                 branch_code: selectedBranch.branch_code,
             }
 
@@ -1203,7 +1210,14 @@ function BranchesPage() {
                                                         Rp {room.rent_price.toLocaleString('id-ID')}
                                                     </td>
 
-                                                    <td>{room.occupancy_status}</td>
+                                                    <td>
+                                                        {room.occupancy_status}
+                                                        {room.has_open_service && room.occupancy_status !== 'PERAWATAN' && (
+                                                            <small style={{ display: 'block', color: '#b45309' }}>
+                                                                Dalam perbaikan
+                                                            </small>
+                                                        )}
+                                                    </td>
 
                                                     <td>
                                                         <div className="branch-action-buttons">

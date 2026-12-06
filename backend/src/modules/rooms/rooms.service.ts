@@ -46,21 +46,26 @@ export class RoomsService {
     const req = pool.request();
 
     let sql = `
-      SELECT BranchId, BranchName, RoomId, RoomNo, RoomType, Area, OccupancyStatus, ActiveBookingMarker, RentPrice
-      FROM dbo.v_room_status
+      SELECT v.BranchId, v.BranchName, v.RoomId, v.RoomNo, v.RoomType, v.Area, v.OccupancyStatus,
+             v.ActiveBookingMarker, v.RentPrice,
+             CAST(CASE WHEN EXISTS (
+               SELECT 1 FROM dbo.riwayat_servis rs
+               WHERE rs.RoomId = v.RoomId AND rs.Status = N'DALAM_PERBAIKAN'
+             ) THEN 1 ELSE 0 END AS BIT) AS HasOpenService
+      FROM dbo.v_room_status v
       WHERE 1=1
     `;
 
     if (filters?.branchId) {
       req.input('branchId', mssql.UniqueIdentifier, filters.branchId);
-      sql += ' AND BranchId = @branchId';
+      sql += ' AND v.BranchId = @branchId';
     }
     if (filters?.occupancyStatus) {
       req.input('status', mssql.NVarChar(10), filters.occupancyStatus);
-      sql += ' AND OccupancyStatus = @status';
+      sql += ' AND v.OccupancyStatus = @status';
     }
 
-    sql += ' ORDER BY BranchName, RoomNo';
+    sql += ' ORDER BY v.BranchName, v.RoomNo';
     const result = await req.query(sql);
     return result.recordset;
   }
