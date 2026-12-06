@@ -95,6 +95,16 @@ export function createRoomApi(
     })
 }
 
+// Menghapus kamar yang belum memiliki riwayat transaksi.
+export function deleteRoomApi(
+    roomId: string,
+): Promise<{ roomId: string; message: string }> {
+    return apiRequest<{ roomId: string; message: string }>(
+        `/rooms/${encodeURIComponent(roomId)}`,
+        { method: 'DELETE' },
+    )
+}
+
 // Mengedit kamar berdasarkan RoomId.
 export function updateRoomApi(
     roomId: string,

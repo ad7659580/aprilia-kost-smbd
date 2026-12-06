@@ -104,6 +104,56 @@ export class BranchesService {
 
     return updated.recordset[0];
   }
+
+  /**
+   * Menghapus cabang hanya jika belum memiliki data turunan (kamar, pengeluaran, pelanggaran).
+   * Baris pengaturan_sistem cabang (konfigurasi, bukan riwayat transaksi) ikut dihapus
+   * dalam transaksi yang sama. Cabang yang sudah dipakai tidak dihapus agar riwayat tetap utuh.
+   */
+  async deleteBranch(id: string) {
+    await this.getBranchById(id);
+    const pool = await getDbPool();
+
+    const usage = await pool
+      .request()
+      .input('id', mssql.UniqueIdentifier, id)
+      .query(`
+        SELECT
+          (SELECT COUNT(*) FROM dbo.kamar WHERE BranchId = @id) AS Rooms,
+          (SELECT COUNT(*) FROM dbo.pengeluaran WHERE BranchId = @id) AS Expenses,
+          (SELECT COUNT(*) FROM dbo.pelanggaran_penghuni WHERE BranchId = @id) AS Violations
+      `);
+    const u = usage.recordset[0];
+    const blockers: string[] = [];
+    if (u.Rooms > 0) blockers.push(`${u.Rooms} kamar`);
+    if (u.Expenses > 0) blockers.push(`${u.Expenses} data pengeluaran`);
+    if (u.Violations > 0) blockers.push(`${u.Violations} data pelanggaran`);
+
+    if (blockers.length > 0) {
+      throw new AppError(
+        409,
+        'ERR-BRANCH-03',
+        `Cabang tidak dapat dihapus karena masih memiliki ${blockers.join(', ')}. Hapus kamar terlebih dahulu; cabang dengan riwayat transaksi tidak dapat dihapus.`,
+        { rooms: u.Rooms, expenses: u.Expenses, violations: u.Violations }
+      );
+    }
+
+    const tx = new mssql.Transaction(pool);
+    await tx.begin();
+    try {
+      await new mssql.Request(tx)
+        .input('id', mssql.UniqueIdentifier, id)
+        .query(`
+          DELETE FROM dbo.pengaturan_sistem WHERE BranchId = @id;
+          DELETE FROM dbo.cabang WHERE BranchId = @id;
+        `);
+      await tx.commit();
+    } catch (error) {
+      try { await tx.rollback(); } catch (_) { }
+      throw error;
+    }
+    return { branchId: id, message: 'Cabang berhasil dihapus' };
+  }
 }
 
 export const branchesService = new BranchesService();

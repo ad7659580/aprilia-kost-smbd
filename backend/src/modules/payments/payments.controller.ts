@@ -130,6 +130,16 @@ export class PaymentsController {
     }
   }
 
+  async getPaymentHistory(req: Request, res: Response, next: NextFunction) {
+    try {
+      const status = typeof req.query.status === 'string' ? req.query.status.toUpperCase() : undefined;
+      const data = await paymentsService.getPaymentHistory(status);
+      sendSuccess(res, data, 'Riwayat pembayaran berhasil diambil', 200);
+    } catch (err) {
+      next(err);
+    }
+  }
+
   async verifyPayment(req: Request, res: Response, next: NextFunction) {
     try {
       const actorId = req.user!.sub;

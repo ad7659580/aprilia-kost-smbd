@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { getDbPool, mssql } from '../../core/database/pool';
 import { withActorContext } from '../../core/database/sessionContext';
 import { AppError } from '../../core/errors/appError';
@@ -62,10 +63,14 @@ export class ExpensesService {
       req.input('recordedBy', mssql.UniqueIdentifier, ownerId);
       req.input('recordedByActorType', mssql.NVarChar(20), actorType);
 
+      // OUTPUT tanpa INTO tidak diizinkan pada tabel yang memiliki trigger aktif (trg_audit_pengeluaran_*),
+      // sehingga ExpenseId dibuat terlebih dahulu lalu baris dibaca ulang setelah INSERT.
+      req.input('expenseId', mssql.UniqueIdentifier, crypto.randomUUID());
       const result = await req.query(`
         INSERT INTO dbo.pengeluaran (ExpenseId, BranchId, ExpenseDate, Category, Amount, Description, RecordedBy, RecordedByActorType)
-        OUTPUT inserted.*
-        VALUES (NEWID(), @branchId, @expenseDate, @category, @amount, @description, @recordedBy, @recordedByActorType)
+        VALUES (@expenseId, @branchId, @expenseDate, @category, @amount, @description, @recordedBy, @recordedByActorType);
+
+        SELECT * FROM dbo.pengeluaran WHERE ExpenseId = @expenseId;
       `);
 
       return result.recordset[0];

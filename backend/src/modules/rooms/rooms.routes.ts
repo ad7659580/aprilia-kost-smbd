@@ -25,6 +25,7 @@ router.get('/', validateRequest(GetRoomsQuerySchema), roomsController.getAllRoom
 router.post('/', validateRequest(CreateRoomSchema), roomsController.createRoom);
 router.get('/:id', roomsController.getRoomById);
 router.patch('/:id', validateRequest(UpdateRoomSchema), roomsController.updateRoom);
+router.delete('/:id', validateRequest(RoomIdParamSchema), roomsController.deleteRoom);
 router.get('/:id/price-history', roomsController.getPriceHistory);
 
 // Fasilitas

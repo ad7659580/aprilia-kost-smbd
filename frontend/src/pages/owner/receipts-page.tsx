@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 
 import OwnerLayout from '../../layouts/owner-layout'
+import logo from '../../assets/aprilia-kost-logo.png'
 import { getBranchesApi, type BranchApi } from '../../services/branches'
 import {
     getReceiptsApi,
@@ -488,23 +489,15 @@ function ReceiptsPage() {
                                     <h2 id="receipt-modal-title">Kuitansi Pembayaran</h2>
                                 </div>
 
-                                <button
-                                    type="button"
-                                    className="receipts-close-button"
-                                    onClick={() => setSelectedReceiptId(null)}
-                                    aria-label="Tutup detail kuitansi"
-                                >
-                                    <X size={20} />
-                                </button>
                             </div>
 
                             <div className="receipts-print-area">
                                 <div className="receipts-document-brand">
-                                    <div className="receipts-brand-mark">AK</div>
-                                    <div>
-                                        <h2>APRILIA KOST</h2>
-                                        <p>Bukti Pembayaran Resmi</p>
-                                    </div>
+                                    <img
+                                        className="receipts-brand-logo"
+                                        src={logo}
+                                        alt="Aprilia Kost"
+                                    />
                                 </div>
 
                                 <div className="receipts-document-title">

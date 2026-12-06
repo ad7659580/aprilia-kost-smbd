@@ -38,6 +38,15 @@ export class BranchesController {
       next(err);
     }
   }
+
+  async deleteBranch(req: Request, res: Response, next: NextFunction) {
+    try {
+      const data = await branchesService.deleteBranch(req.params.id);
+      sendSuccess(res, data, 'Cabang berhasil dihapus', 200);
+    } catch (err) {
+      next(err);
+    }
+  }
 }
 
 export const branchesController = new BranchesController();

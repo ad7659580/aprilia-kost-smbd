@@ -334,6 +334,35 @@ export class PaymentsService {
     return result.recordset;
   }
 
+  /**
+   * Riwayat pembayaran sewa beserta status verifikasinya (MENUNGGU/TERVERIFIKASI/DITOLAK)
+   * untuk filter daftar pembayaran di portal pemilik.
+   */
+  async getPaymentHistory(status?: string) {
+    const pool = await getDbPool();
+    const req = pool.request();
+    let where = '';
+    if (status && ['MENUNGGU', 'TERVERIFIKASI', 'DITOLAK'].includes(status)) {
+      req.input('status', mssql.NVarChar(20), status);
+      where = 'WHERE py.VerificationStatus = @status';
+    }
+    const result = await req.query(`
+      SELECT py.PaymentId, t.InvoiceId, p.ResidentId, p.FullName AS ResidentName, k.RoomNo,
+             c.BranchId, c.Name AS BranchName, py.Amount, py.Method, py.SubmittedAt,
+             py.ProofPath, py.Period, t.DueDate, py.VerificationStatus, py.VerifiedAt,
+             py.RejectionReason
+      FROM dbo.pembayaran py
+      JOIN dbo.tagihan t ON t.InvoiceId = py.InvoiceId
+      JOIN dbo.check_ins ci ON ci.CheckInId = t.CheckInId
+      JOIN dbo.penghuni p ON p.ResidentId = ci.ResidentId
+      JOIN dbo.kamar k ON k.RoomId = ci.RoomId
+      JOIN dbo.cabang c ON c.BranchId = k.BranchId
+      ${where}
+      ORDER BY py.SubmittedAt DESC
+    `);
+    return result.recordset;
+  }
+
   async verifyPayment(ownerId: string, paymentId: string, decision: 'APPROVE' | 'REJECT', reason?: string, actorType: 'OWNER' | 'SUPER_ADMIN' = 'OWNER') {
     const pool = await getDbPool();
 

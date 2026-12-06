@@ -216,18 +216,18 @@ FROM (VALUES
     (N'dbo.audit_logs',                   1,    1,     0,            0),
     (N'dbo.auth_sessions',                1,    1,     0,            0),
     (N'dbo.booking',                      1,    0,     0,            0),
-    (N'dbo.cabang',                       1,    1,     0,            0),
+    (N'dbo.cabang',                       1,    1,     0,            1),
     (N'dbo.check_ins',                    1,    0,     0,            0),
     (N'dbo.check_outs',                   1,    0,     0,            0),
-    (N'dbo.fasilitas_kamar',              1,    1,     0,            0),
+    (N'dbo.fasilitas_kamar',              1,    1,     0,            1),
     (N'dbo.foto_kamar',                   1,    1,     0,            1),
     (N'dbo.jenis_pelanggaran',            1,    1,     0,            0),
-    (N'dbo.kamar',                        1,    1,     0,            0),
+    (N'dbo.kamar',                        1,    1,     0,            1),
     (N'dbo.keluhan_fasilitas',            1,    0,     0,            0),
     (N'dbo.kuitansi',                     1,    0,     0,            0),
     (N'dbo.pelanggaran_penghuni',         1,    1,     0,            0),
     (N'dbo.pembayaran',                   1,    1,     0,            0),
-    (N'dbo.pengaturan_sistem',            1,    1,     0,            0),
+    (N'dbo.pengaturan_sistem',            1,    1,     0,            1),
     (N'dbo.pengeluaran',                  1,    1,     0,            0),
     (N'dbo.penghuni',                     1,    0,     0,            0),
     (N'dbo.regulasi_global',              1,    1,     0,            0),
@@ -766,7 +766,7 @@ SET @S15_DeleteFotoOnly = CASE WHEN (
       AND  dp.type  = 'DL' AND dp.state IN ('G', 'W')
       AND  dp.class = 1
       AND  SCHEMA_NAME(o.schema_id) = N'dbo'
-) = 1
+) = 5  -- foto_kamar, kamar, fasilitas_kamar, cabang, pengaturan_sistem (10_grant_delete_room_branch.sql)
 AND EXISTS (
     SELECT 1
     FROM   sys.database_permissions dp

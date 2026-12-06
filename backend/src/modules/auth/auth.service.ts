@@ -80,7 +80,8 @@ export class AuthService {
         WHERE Username = @username
       `);
 
-    if (result.recordset.length === 0) {
+    // Kolasi kolom Username case-insensitive; username wajib cocok persis (case-sensitive).
+    if (result.recordset.length === 0 || result.recordset[0].Username !== username) {
       throw new AppError(401, 'ERR-AUTH-01', 'Username atau password salah');
     }
 
@@ -161,7 +162,8 @@ export class AuthService {
       `);
 
 
-    if (result.recordset.length === 0) {
+    // Kolasi kolom Username case-insensitive; username wajib cocok persis (case-sensitive).
+    if (result.recordset.length === 0 || result.recordset[0].Username !== username) {
       throw new AppError(401, 'ERR-AUTH-01', 'Username atau password salah');
     }
 

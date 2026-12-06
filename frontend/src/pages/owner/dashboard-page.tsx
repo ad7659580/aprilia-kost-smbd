@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
     Building2,
     KeyRound,
@@ -56,6 +57,7 @@ const getDaysDifference = (date: Date) => {
 }
 
 function DashboardPage() {
+    const navigate = useNavigate()
     const [dashboard, setDashboard] =
         useState<DashboardDataApi | null>(null)
 
@@ -176,6 +178,13 @@ function DashboardPage() {
     )
 
     const summary = dashboard?.summary
+
+    // Jumlah resmi dihitung backend (GET /dashboard) per cabang aktif; daftar hanya pratinjau.
+    const arrearsCount = Math.max(summary?.arrears.count ?? 0, arrearsData.length)
+    const pendingVerificationCount = Math.max(
+        summary?.pendingVerificationsCount ?? 0,
+        pendingPaymentsData.length,
+    )
     const newComplaintsCount = summary?.newComplaintsCount ?? 0
 
     const totalRooms = summary?.rooms.TOTAL ?? rooms.length
@@ -431,10 +440,10 @@ function DashboardPage() {
                             <h2>
                                 Tunggakan Pembayaran
                                 <span className="panel-count danger">
-                                    {arrearsData.length} Tertunda
+                                    {arrearsCount} Tertunda
                                 </span>
                             </h2>
-                            <button type="button">
+                            <button type="button" onClick={() => navigate('/owner/arrears')}>
                                 Lihat Semua →
                             </button>
                         </div>
@@ -495,10 +504,10 @@ function DashboardPage() {
                             <h2>
                                 Menunggu Verifikasi
                                 <span className="panel-count">
-                                    {pendingPaymentsData.length} Transaksi
+                                    {pendingVerificationCount} Transaksi
                                 </span>
                             </h2>
-                            <button type="button">
+                            <button type="button" onClick={() => navigate('/owner/payments/verification')}>
                                 Lihat Semua →
                             </button>
                         </div>
@@ -578,7 +587,7 @@ function DashboardPage() {
                                 {expiringResidents.length} Terpantau
                             </span>
                         </h2>
-                        <button type="button">
+                        <button type="button" onClick={() => navigate('/owner/continuations')}>
                             Lihat Semua →
                         </button>
                     </div>

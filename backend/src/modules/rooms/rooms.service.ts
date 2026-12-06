@@ -397,7 +397,18 @@ export class RoomsService {
         .query('UPDATE dbo.foto_kamar SET IsCover = 0 WHERE RoomId = @roomId');
     }
 
+    // SortOrder bersifat UNIQUE per kamar (UQ_foto_kamar_Room_Sort). Setelah ada foto yang dihapus,
+    // urutan bisa berlubang sehingga nomor urut kiriman frontend dapat bentrok. Gunakan nomor kiriman
+    // hanya jika belum dipakai; selain itu ambil urutan berikutnya.
     let sortOrder = options?.sortOrder;
+    if (sortOrder) {
+      const takenRes = await pool
+        .request()
+        .input('roomId', mssql.UniqueIdentifier, roomId)
+        .input('sortOrder', mssql.Int, sortOrder)
+        .query('SELECT 1 AS taken FROM dbo.foto_kamar WHERE RoomId = @roomId AND SortOrder = @sortOrder');
+      if (takenRes.recordset.length > 0) sortOrder = undefined;
+    }
     if (!sortOrder) {
       const maxOrderRes = await pool
         .request()
@@ -406,18 +417,27 @@ export class RoomsService {
       sortOrder = maxOrderRes.recordset[0].nextOrder;
     }
 
-    const insertResult = await pool
-      .request()
-      .input('roomId', mssql.UniqueIdentifier, roomId)
-      .input('path', mssql.NVarChar(255), relativePath)
-      .input('caption', mssql.NVarChar(1500), options?.caption || null)
-      .input('sortOrder', mssql.Int, sortOrder)
-      .input('isCover', mssql.Bit, isCover)
-      .query(`
-        INSERT INTO dbo.foto_kamar (PhotoId, RoomId, PhotoPath, Caption, SortOrder, IsCover, CreatedAt)
-        OUTPUT inserted.*
-        VALUES (NEWID(), @roomId, @path, @caption, @sortOrder, @isCover, SYSDATETIME())
-      `);
+    let insertResult;
+    try {
+      insertResult = await pool
+        .request()
+        .input('roomId', mssql.UniqueIdentifier, roomId)
+        .input('path', mssql.NVarChar(255), relativePath)
+        .input('caption', mssql.NVarChar(1500), options?.caption || null)
+        .input('sortOrder', mssql.Int, sortOrder)
+        .input('isCover', mssql.Bit, isCover)
+        .query(`
+          INSERT INTO dbo.foto_kamar (PhotoId, RoomId, PhotoPath, Caption, SortOrder, IsCover, CreatedAt)
+          OUTPUT inserted.*
+          VALUES (NEWID(), @roomId, @path, @caption, @sortOrder, @isCover, SYSDATETIME())
+        `);
+    } catch (error) {
+      // Jangan tinggalkan berkas yatim di storage jika baris database gagal dibuat.
+      try {
+        fs.unlinkSync(path.resolve(env.STORAGE_PATH, relativePath));
+      } catch (_) { }
+      throw error;
+    }
 
     return insertResult.recordset[0];
   }
@@ -447,6 +467,26 @@ export class RoomsService {
     }
 
     const newSortOrder = data.sortOrder ?? curr.SortOrder;
+
+    // Tukar urutan dengan foto lain yang sudah memakai SortOrder tujuan agar tidak melanggar
+    // UQ_foto_kamar_Room_Sort saat pemilik mengubah urutan foto satu per satu.
+    if (newSortOrder !== curr.SortOrder) {
+      await pool
+        .request()
+        .input('roomId', mssql.UniqueIdentifier, roomId)
+        .input('photoId', mssql.UniqueIdentifier, photoId)
+        .input('newOrder', mssql.Int, newSortOrder)
+        .input('oldOrder', mssql.Int, curr.SortOrder)
+        .query(`
+          SET XACT_ABORT ON;
+          BEGIN TRAN;
+          DECLARE @tempOrder INT = (SELECT COALESCE(MAX(SortOrder), 0) + 1 FROM dbo.foto_kamar WHERE RoomId = @roomId);
+          UPDATE dbo.foto_kamar SET SortOrder = @tempOrder WHERE PhotoId = @photoId;
+          UPDATE dbo.foto_kamar SET SortOrder = @oldOrder WHERE RoomId = @roomId AND SortOrder = @newOrder;
+          UPDATE dbo.foto_kamar SET SortOrder = @newOrder WHERE PhotoId = @photoId;
+          COMMIT;
+        `);
+    }
     const newIsCover = data.isCover !== undefined ? (data.isCover ? 1 : 0) : curr.IsCover;
     const newCaption = data.caption !== undefined ? data.caption : curr.Caption;
 
@@ -495,6 +535,72 @@ export class RoomsService {
     }
 
     return { photoId, message: 'Foto kamar berhasil dihapus' };
+  }
+
+  /**
+   * Menghapus kamar hanya jika belum pernah dipakai transaksi (booking, check-in, keluhan,
+   * servis, riwayat harga). Fasilitas dan foto milik kamar ikut dihapus dalam satu transaksi.
+   */
+  async deleteRoom(roomId: string) {
+    await this.getRoomById(roomId);
+    const pool = await getDbPool();
+
+    const usage = await pool
+      .request()
+      .input('roomId', mssql.UniqueIdentifier, roomId)
+      .query(`
+        SELECT
+          (SELECT COUNT(*) FROM dbo.booking WHERE RoomId = @roomId) AS Bookings,
+          (SELECT COUNT(*) FROM dbo.check_ins WHERE RoomId = @roomId) AS CheckIns,
+          (SELECT COUNT(*) FROM dbo.keluhan_fasilitas WHERE RoomId = @roomId) AS Complaints,
+          (SELECT COUNT(*) FROM dbo.riwayat_servis WHERE RoomId = @roomId) AS Services,
+          (SELECT COUNT(*) FROM dbo.riwayat_harga_sewa WHERE RoomId = @roomId) AS PriceHistory
+      `);
+    const u = usage.recordset[0];
+    const blockers: string[] = [];
+    if (u.Bookings > 0) blockers.push(`${u.Bookings} booking`);
+    if (u.CheckIns > 0) blockers.push(`${u.CheckIns} riwayat check-in`);
+    if (u.Complaints > 0) blockers.push(`${u.Complaints} keluhan`);
+    if (u.Services > 0) blockers.push(`${u.Services} riwayat servis`);
+    if (u.PriceHistory > 0) blockers.push(`${u.PriceHistory} riwayat harga`);
+
+    if (blockers.length > 0) {
+      throw new AppError(
+        409,
+        'ERR-ROOM-03',
+        `Kamar tidak dapat dihapus karena sudah memiliki ${blockers.join(', ')}. Riwayat transaksi bersifat permanen.`,
+        u
+      );
+    }
+
+    const photos = await pool
+      .request()
+      .input('roomId', mssql.UniqueIdentifier, roomId)
+      .query('SELECT PhotoPath FROM dbo.foto_kamar WHERE RoomId = @roomId');
+
+    const tx = new mssql.Transaction(pool);
+    await tx.begin();
+    try {
+      await new mssql.Request(tx)
+        .input('roomId', mssql.UniqueIdentifier, roomId)
+        .query(`
+          DELETE FROM dbo.foto_kamar WHERE RoomId = @roomId;
+          DELETE FROM dbo.fasilitas_kamar WHERE RoomId = @roomId;
+          DELETE FROM dbo.kamar WHERE RoomId = @roomId;
+        `);
+      await tx.commit();
+    } catch (error) {
+      try { await tx.rollback(); } catch (_) { }
+      throw error;
+    }
+
+    for (const photo of photos.recordset) {
+      try {
+        fs.unlinkSync(path.resolve(env.STORAGE_PATH, photo.PhotoPath));
+      } catch (_) { }
+    }
+
+    return { roomId, message: 'Kamar berhasil dihapus' };
   }
 }
 

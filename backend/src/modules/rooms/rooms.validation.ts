@@ -1,5 +1,15 @@
 import { z } from 'zod';
 
+// kamar.Area bertipe DECIMAL(8,2): terima desimal dengan titik atau koma, maksimal 2 angka desimal.
+const areaSchema = z.preprocess(
+  (val) => (typeof val === 'string' ? val.trim().replace(',', '.') : val),
+  z.coerce
+    .number({ invalid_type_error: 'Luas kamar harus berupa angka' })
+    .positive('Luas kamar harus lebih dari 0')
+    .max(999999.99, 'Luas kamar maksimal 999999,99')
+    .refine((v) => Number.isInteger(Math.round(v * 100)) && Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, 'Luas kamar maksimal 2 angka desimal')
+);
+
 export const GetRoomsQuerySchema = z.object({
   query: z.object({
     branchId: z.string().uuid('ID cabang harus berformat UUID').optional(),
@@ -16,7 +26,7 @@ export const CreateRoomSchema = z.object({
     roomNo: z.string({ required_error: 'Nomor kamar wajib diisi' }).min(1).max(20),
     rentPrice: z.coerce.number().positive('Harga sewa harus lebih dari 0'),
     roomType: z.string({ required_error: 'Tipe kamar wajib diisi' }).min(1).max(50),
-    area: z.coerce.number().positive('Luas kamar harus lebih dari 0'),
+    area: areaSchema,
     occupancyStatus: z.enum(['KOSONG', 'TERISI', 'PERAWATAN']).default('KOSONG')
   })
 });
@@ -29,7 +39,7 @@ export const UpdateRoomSchema = z.object({
     roomNo: z.string().min(1).max(20).optional(),
     rentPrice: z.coerce.number().positive('Harga sewa harus lebih dari 0').optional(),
     roomType: z.string().min(1).max(50).optional(),
-    area: z.coerce.number().positive().optional(),
+    area: areaSchema.optional(),
     occupancyStatus: z.enum(['KOSONG', 'TERISI', 'PERAWATAN']).optional()
   })
 });

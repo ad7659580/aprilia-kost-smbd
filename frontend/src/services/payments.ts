@@ -20,6 +20,13 @@ export interface PendingPaymentApi {
     DueDate: string
 }
 
+export interface PaymentHistoryApi extends Omit<PendingPaymentApi, 'Method'> {
+    Method: 'TRANSFER' | 'CASH'
+    VerificationStatus: 'MENUNGGU' | 'TERVERIFIKASI' | 'DITOLAK'
+    VerifiedAt: string | null
+    RejectionReason: string | null
+}
+
 export interface PaymentActionResponse {
     paymentId?: string
     invoiceId?: string
@@ -62,6 +69,11 @@ export function getPaymentSummaryApi(
 }
 
 // Mengambil antrean transfer menunggu verifikasi.
+// Riwayat seluruh pembayaran beserta status verifikasi (untuk filter daftar pembayaran).
+export function getPaymentHistoryApi(): Promise<PaymentHistoryApi[]> {
+    return apiRequest<PaymentHistoryApi[]>('/payments/history')
+}
+
 export function getPendingPaymentsApi(): Promise<PendingPaymentApi[]> {
     return apiRequest<PendingPaymentApi[]>('/payments/pending')
 }

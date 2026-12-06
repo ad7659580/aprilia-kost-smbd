@@ -13,5 +13,6 @@ router.get('/', branchesController.getAllBranches);
 router.post('/', validateRequest(CreateBranchSchema), branchesController.createBranch);
 router.get('/:id', validateRequest(BranchIdParamSchema), branchesController.getBranchById);
 router.patch('/:id', validateRequest(UpdateBranchSchema), branchesController.updateBranch);
+router.delete('/:id', validateRequest(BranchIdParamSchema), branchesController.deleteBranch);
 
 export default router;

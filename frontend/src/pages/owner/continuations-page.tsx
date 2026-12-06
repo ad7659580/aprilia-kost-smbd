@@ -434,7 +434,10 @@ function ContinuationsPage() {
             item.ResidentName,
             item.BranchName,
             item.RoomNo,
-            item.EndDate,
+            // EndDate berasal dari kolom DATE (dikirim sebagai "2027-01-01T00:00:00.000Z").
+            // Ambil bagian tanggal saja tanpa konversi Date agar tidak bergeser zona waktu,
+            // sama dengan format kolom Batas Konfirmasi (YYYY-MM-DD).
+            String(item.EndDate || '').slice(0, 10),
             item.daysUntilEnd,
             statusLabel(item.ContinuationStatus),
             item.deadlineDate,

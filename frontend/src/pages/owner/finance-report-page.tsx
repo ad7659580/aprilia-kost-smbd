@@ -539,6 +539,7 @@ function FinanceReportPage() {
                                 </div>
                                 <h2>{currency(totals.PaidRentMonth)}</h2>
                                 <p>Pembayaran sewa terverifikasi bulan ini</p>
+                                <p>Kumulatif: <strong>{currency(totals.PaidRent)}</strong></p>
                             </div>
 
                             <div className="finance-summary-card">
@@ -548,6 +549,7 @@ function FinanceReportPage() {
                                 </div>
                                 <h2>{currency(totals.DPAppliedMonth)}</h2>
                                 <p>DP yang dialokasikan ke tagihan bulan ini</p>
+                                <p>Kumulatif: <strong>{currency(totals.DPApplied)}</strong></p>
                             </div>
 
                             <div className="finance-summary-card">
@@ -557,6 +559,7 @@ function FinanceReportPage() {
                                 </div>
                                 <h2>{currency(totals.DPForfeitedMonth)}</h2>
                                 <p>DP booking hangus bulan ini</p>
+                                <p>Kumulatif: <strong>{currency(totals.DPForfeited)}</strong></p>
                             </div>
 
                             <div className="finance-summary-card">
@@ -566,6 +569,7 @@ function FinanceReportPage() {
                                 </div>
                                 <h2>{currency(totals.ArrearsMonth)}</h2>
                                 <p>Tagihan yang masuk kriteria tunggakan bulan ini</p>
+                                <p>Kumulatif: <strong>{currency(totals.Arrears)}</strong></p>
                             </div>
 
                             <div className="finance-summary-card">
@@ -575,6 +579,7 @@ function FinanceReportPage() {
                                 </div>
                                 <h2>{currency(totals.ExpensesMonth)}</h2>
                                 <p>Pengeluaran operasional bulan ini</p>
+                                <p>Kumulatif: <strong>{currency(totals.Expenses)}</strong></p>
                             </div>
                         </section>
 

@@ -22,7 +22,8 @@ router.get(
   paymentsController.getPaymentSummary,
 );
 
-router.get('/pending', authGuard, roleGuard(['OWNER']), paymentsController.getPendingPayments); router.post('/:id/verify', authGuard, roleGuard(['OWNER']), validateRequest(VerifyPaymentSchema), paymentsController.verifyPayment);
+router.get('/pending', authGuard, roleGuard(['OWNER']), paymentsController.getPendingPayments);
+router.get('/history', authGuard, roleGuard(['OWNER']), paymentsController.getPaymentHistory); router.post('/:id/verify', authGuard, roleGuard(['OWNER']), validateRequest(VerifyPaymentSchema), paymentsController.verifyPayment);
 router.post('/:id/reject', authGuard, roleGuard(['OWNER']), validateRequest(RejectPaymentSchema), paymentsController.rejectPayment);
 
 // Endpoint preview dan download bukti transfer untuk Pemilik

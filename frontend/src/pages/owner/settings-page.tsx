@@ -266,9 +266,16 @@ function SettingsPage() {
             return null
         }
 
-        const ownerWhatsApp = form.ownerWhatsApp.trim()
+        const rawOwnerWhatsApp = form.ownerWhatsApp.trim()
+        if (rawOwnerWhatsApp && !/^(62|0)\d{8,13}$/.test(rawOwnerWhatsApp)) {
+            setError('Nomor WhatsApp pemilik harus berupa angka, diawali 62 atau 0, dan berisi 9–15 digit.')
+            return null
+        }
+        const ownerWhatsApp = rawOwnerWhatsApp.startsWith('0')
+            ? `62${rawOwnerWhatsApp.slice(1)}`
+            : rawOwnerWhatsApp
         if (ownerWhatsApp.length > 15) {
-            setError('Nomor WhatsApp pemilik maksimal 15 karakter.')
+            setError('Nomor WhatsApp pemilik maksimal 15 digit.')
             return null
         }
 
@@ -559,12 +566,13 @@ function SettingsPage() {
                                             placeholder="Contoh: 628123456789"
                                             value={form.ownerWhatsApp}
                                             onChange={event => {
-                                                setForm(current => ({ ...current, ownerWhatsApp: event.target.value }))
+                                                const digitsOnly = event.target.value.replace(/\D/g, '')
+                                                setForm(current => ({ ...current, ownerWhatsApp: digitsOnly }))
                                                 setError('')
                                                 setSuccess('')
                                             }}
                                         />
-                                        <p className="settings-field-hint">Boleh dikosongkan. Backend menerima NULL atau teks maksimal 15 karakter.</p>
+                                        <p className="settings-field-hint">Boleh dikosongkan. Jika diisi, gunakan angka diawali 62 atau 0 (9–15 digit).</p>
                                     </div>
 
                                     <div className="settings-bank-notice">

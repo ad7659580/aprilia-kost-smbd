@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import OwnerLayout from '../../layouts/owner-layout'
 import {
     createBranchApi,
+    deleteBranchApi,
     getBranchesApi,
     getBranchByIdApi,
     updateBranchApi,
@@ -12,6 +13,7 @@ import {
 
 import {
     createRoomApi,
+    deleteRoomApi,
     getRoomPriceHistoryApi,
     getRoomsApi,
     getRoomByIdApi,
@@ -470,8 +472,32 @@ function BranchesPage() {
         }
     }
 
-    const handleDeleteBranch = (_branchCode: string) => {
-        alert('Penghapusan cabang belum tersedia pada API backend. Data tidak diubah agar database dan tampilan tetap sinkron.')
+    const handleDeleteBranch = async (branchCode: string) => {
+        const target = branches.find((branch) => branch.branch_code === branchCode)
+        if (!target?.branch_id) {
+            alert('ID cabang tidak ditemukan. Muat ulang halaman terlebih dahulu.')
+            return
+        }
+
+        const confirmed = window.confirm(
+            `Hapus cabang ${target.name} (${target.branch_code})? Cabang yang masih memiliki kamar atau riwayat transaksi tidak dapat dihapus.`,
+        )
+        if (!confirmed) return
+
+        try {
+            await deleteBranchApi(target.branch_id)
+            setBranches((previous) => previous.filter((branch) => branch.branch_id !== target.branch_id))
+            if (activeBranchCode === target.branch_code) {
+                localStorage.setItem(ACTIVE_BRANCH_KEY, ALL_BRANCHES)
+                setActiveBranchCode(ALL_BRANCHES)
+                window.dispatchEvent(new CustomEvent('aprilia-kost-branch-change', {
+                    detail: { branchCode: ALL_BRANCHES },
+                }))
+            }
+            alert('Cabang berhasil dihapus.')
+        } catch (error) {
+            alert(error instanceof Error ? error.message : 'Gagal menghapus cabang.')
+        }
     }
 
     const handleEditBranch = (branchCode: string) => {
@@ -585,7 +611,14 @@ function BranchesPage() {
             return
         }
 
-        const area = Number(roomForm.area)
+        // Luas kamar menerima desimal dengan koma atau titik (mis. 12,5 / 12.5);
+        // kolom kamar.Area bertipe DECIMAL(8,2): maksimal 2 angka desimal.
+        const areaText = String(roomForm.area).trim().replace(',', '.')
+        if (!/^\d{1,6}(\.\d{1,2})?$/.test(areaText)) {
+            alert('Luas kamar harus berupa angka dengan maksimal 2 angka desimal, misalnya 12,5 atau 12.5.')
+            return
+        }
+        const area = Number(areaText)
         const rentPrice = Number(roomForm.rent_price)
         if (!Number.isFinite(area) || area <= 0) {
             alert('Luas kamar harus lebih dari 0.')
@@ -671,8 +704,32 @@ function BranchesPage() {
         }
     }
 
-    const handleDeleteRoom = (_roomNo: string, _branchCode: string) => {
-        alert('Penghapusan kamar belum tersedia pada API backend. Data tidak diubah agar database dan tampilan tetap sinkron.')
+    const handleDeleteRoom = async (roomNo: string, branchCode: string) => {
+        const target = rooms.find(
+            (room) => room.room_no === roomNo && room.branch_code === branchCode,
+        )
+        if (!target?.room_id) {
+            alert('ID kamar tidak ditemukan. Muat ulang halaman terlebih dahulu.')
+            return
+        }
+
+        const confirmed = window.confirm(
+            `Hapus kamar ${roomNo} (${branchCode})? Kamar yang sudah memiliki booking, check-in, keluhan, servis, atau riwayat harga tidak dapat dihapus.`,
+        )
+        if (!confirmed) return
+
+        try {
+            await deleteRoomApi(target.room_id)
+            setRooms((previous) => previous.filter((room) => room.room_id !== target.room_id))
+            setBranches((previous) => previous.map((branch) =>
+                branch.branch_code === branchCode
+                    ? { ...branch, total_rooms: Math.max(0, Number(branch.total_rooms ?? 1) - 1) }
+                    : branch,
+            ))
+            alert('Kamar berhasil dihapus.')
+        } catch (error) {
+            alert(error instanceof Error ? error.message : 'Gagal menghapus kamar.')
+        }
     }
 
     const visibleRoomBranches = useMemo(() => {
@@ -1045,12 +1102,12 @@ function BranchesPage() {
                                         <div className="branch-form-field">
                                             <label>Luas Kamar (m²)</label>
                                             <input
-                                                type="number"
+                                                type="text"
                                                 name="area"
-                                                min="1"
+                                                inputMode="decimal"
                                                 value={roomForm.area}
                                                 onChange={handleRoomInputChange}
-                                                placeholder="Contoh: 12"
+                                                placeholder="Contoh: 12,5"
                                             />
                                         </div>
 
@@ -1337,9 +1394,6 @@ function BranchesPage() {
                                     : 'Detail Kamar'}
                             </h3>
 
-                            <button type="button" onClick={closeDetail}>
-                                Tutup
-                            </button>
                         </div>
 
                         {isLoadingDetail ? (

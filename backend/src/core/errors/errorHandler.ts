@@ -67,6 +67,22 @@ export function errorHandler(
     return;
   }
 
+  // SQL Server 229: izin objek belum diberikan ke login runtime (mis. DELETE kamar/cabang).
+  const sqlNumber = err?.number ?? err?.originalError?.info?.number ?? err?.originalError?.number;
+  const sqlMessage: string = err?.message || '';
+  if (sqlNumber === 229 || /permission was denied/i.test(sqlMessage)) {
+    console.error('[Permission Error]:', sqlMessage);
+    res.status(503).json({
+      status: 'error',
+      code: 'ERR-DB-02',
+      statusCode: 503,
+      error_code: 'ERR-DB-02',
+      message: 'Izin database untuk operasi ini belum diberikan. Jalankan skrip db/10_grant_delete_room_branch.sql sebagai admin database.',
+      errors: null
+    });
+    return;
+  }
+
   // Fallback 500 Server Error
   console.error('[Unhandled Error]:', err?.stack || err?.message || err);
   res.status(500).json({

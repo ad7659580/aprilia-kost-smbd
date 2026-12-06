@@ -322,14 +322,26 @@ function ArrearsPage() {
             'Nominal Tunggakan',
         ]
 
+        const escapeCsv = (value: string | number) => {
+            const text = String(value ?? '')
+            return /[;"\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
+        }
+
+        // Excel mengubah deretan digit panjang menjadi notasi ilmiah (6,2882E+13).
+        // Rumus ="..." memaksa sel dibaca sebagai teks sehingga semua digit tetap utuh.
+        const asExcelText = (value: string) => {
+            const digits = String(value ?? '').replace(/[^\d+]/g, '')
+            return digits ? `="${digits}"` : ''
+        }
+
         const rows = filteredArrears.map(item => [
-            item.residentName,
-            item.branchName,
-            item.roomNo,
-            item.whatsapp,
-            item.dueDate,
-            item.overdueDays,
-            item.amount,
+            escapeCsv(item.residentName),
+            escapeCsv(item.branchName),
+            escapeCsv(item.roomNo),
+            asExcelText(item.whatsapp),
+            escapeCsv(item.dueDate),
+            escapeCsv(item.overdueDays),
+            escapeCsv(item.amount),
         ])
 
         const csv = [header.join(';'), ...rows.map(row => row.join(';'))].join('\n')
@@ -523,7 +535,7 @@ function ArrearsPage() {
                                 className={agingFilter === '7' ? 'active' : ''}
                                 onClick={() => setAgingFilter('7')}
                             >
-                                1â€“7 Hari
+                                1–7 Hari
                             </button>
 
                             <button
@@ -531,7 +543,7 @@ function ArrearsPage() {
                                 className={agingFilter === '14' ? 'active' : ''}
                                 onClick={() => setAgingFilter('14')}
                             >
-                                8â€“14 Hari
+                                8–14 Hari
                             </button>
 
                             <button
@@ -679,7 +691,7 @@ function ArrearsPage() {
                                         <span>Periode Sewa</span>
                                         <strong>
                                             {formatDate(selectedItem.periodStart)}
-                                            {' â€“ '}
+                                            {' – '}
                                             {formatDate(selectedItem.periodEnd)}
                                         </strong>
                                     </div>

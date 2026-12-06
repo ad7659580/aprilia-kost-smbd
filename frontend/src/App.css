@@ -660,6 +660,7 @@
 }
 
 .owner-topbar-right {
+  margin-left: auto;
   display: flex;
   align-items: center;
   gap: 20px;
@@ -4916,6 +4917,12 @@
   gap: 12px;
 }
 
+.receipts-brand-logo {
+  display: block;
+  height: 43px;
+  width: auto;
+}
+
 .receipts-brand-mark {
   display: flex;
   align-items: center;
@@ -5165,12 +5172,14 @@
     margin: 15mm;
   }
 
-  body * {
+  /* Hanya berlaku saat modal kuitansi terbuka; sebelumnya aturan ini global
+     sehingga halaman lain (mis. Laporan Keuangan) tercetak putih kosong. */
+  body:has(.receipts-modal-overlay) * {
     visibility: hidden !important;
   }
 
-  .receipts-modal-overlay,
-  .receipts-modal-overlay * {
+  body:has(.receipts-modal-overlay) .receipts-modal-overlay,
+  body:has(.receipts-modal-overlay) .receipts-modal-overlay * {
     visibility: visible !important;
   }
 

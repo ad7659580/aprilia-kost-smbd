@@ -1,7 +1,8 @@
+import { withActorContext } from '../../core/database/sessionContext';
 import fs from 'fs';
 import path from 'path';
 import { getDbPool, mssql } from '../../core/database/pool';
-import { generateReceiptPdf } from '../../core/pdf/receiptPdf';
+import { generateReceiptPdf, isCurrentReceiptPdfDesign } from '../../core/pdf/receiptPdf';
 import { getFileStreamFromStorage } from '../../core/storage/fileStorage';
 import { env } from '../../config/env';
 import { AppError } from '../../core/errors/appError';
@@ -98,13 +99,13 @@ export class ReceiptsService {
 
   async getReceiptPdfStream(receiptId: string, user: { sub: string; role: 'SUPER_ADMIN' | 'OWNER' | 'RESIDENT' }) {
     const row = await this.getReceiptById(receiptId, user);
-    const pool = await getDbPool();
 
     let relativePath = row.PdfPath;
     let fullPath = relativePath ? path.resolve(env.STORAGE_PATH, relativePath) : null;
 
     // Jika belum pernah di-generate atau berkas fisik hilang di storage, generate ulang on-the-fly!
-    if (!fullPath || !fs.existsSync(fullPath)) {
+    // Juga dibuat ulang jika berkas masih memakai desain lama (sebelum disamakan dengan portal owner).
+    if (!fullPath || !fs.existsSync(fullPath) || !isCurrentReceiptPdfDesign(relativePath)) {
       if (row.Type === 'SEWA') {
         relativePath = await generateReceiptPdf({
           receiptNo: row.ReceiptNo,
@@ -136,12 +137,14 @@ export class ReceiptsService {
         });
       }
 
-      // Update PdfPath di database
-      await pool
-        .request()
-        .input('id', mssql.UniqueIdentifier, receiptId)
-        .input('pdfPath', mssql.NVarChar(mssql.MAX), relativePath)
-        .query('UPDATE dbo.kuitansi SET PdfPath = @pdfPath, GenerationStatus = N' + "'DONE'" + ' WHERE ReceiptId = @id');
+      // Update PdfPath di database. Trigger audit kuitansi mewajibkan SESSION_CONTEXT aktor,
+      // sehingga UPDATE dijalankan di dalam withActorContext (tanpa ini selalu galat 500).
+      await withActorContext({ actorId: user.sub, actorType: user.role }, async (tx) => {
+        await new mssql.Request(tx)
+          .input('id', mssql.UniqueIdentifier, receiptId)
+          .input('pdfPath', mssql.NVarChar(mssql.MAX), relativePath)
+          .query("UPDATE dbo.kuitansi SET PdfPath = @pdfPath, GenerationStatus = N'DONE' WHERE ReceiptId = @id");
+      });
     }
 
     return getFileStreamFromStorage(relativePath);

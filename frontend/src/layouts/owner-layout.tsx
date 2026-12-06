@@ -19,7 +19,6 @@ import {
     Scale,
     AlertTriangle,
     UserCog,
-    Search,
     UserRound,
     LogOut,
     ChevronDown,
@@ -385,14 +384,6 @@ function OwnerLayout({ children }: OwnerLayoutProps) {
 
             <div className="owner-main">
                 <header className="owner-topbar">
-                    <div className="owner-search">
-                        <Search size={19} />
-                        <input
-                            type="text"
-                            placeholder="Cari penghuni, nomor kamar, tagihan..."
-                        />
-                    </div>
-
                     <div className="owner-topbar-right">
                         <div className="owner-topbar-profile">
                             <div>

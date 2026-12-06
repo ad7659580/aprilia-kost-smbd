@@ -49,6 +49,16 @@ export function createBranchApi(
     })
 }
 
+// Menghapus cabang yang belum memiliki kamar/riwayat transaksi.
+export function deleteBranchApi(
+    branchId: string,
+): Promise<{ branchId: string; message: string }> {
+    return apiRequest<{ branchId: string; message: string }>(
+        `/branches/${encodeURIComponent(branchId)}`,
+        { method: 'DELETE' },
+    )
+}
+
 // Memperbarui cabang berdasarkan BranchId.
 export function updateBranchApi(
     branchId: string,

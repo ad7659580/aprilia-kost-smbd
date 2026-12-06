@@ -5,6 +5,7 @@ import { getBranchesApi } from '../../services/branches'
 import { getInvoicesApi, type InvoiceApi } from '../../services/invoices'
 import {
     getPendingPaymentsApi,
+    getPaymentHistoryApi,
     verifyPaymentApi,
     rejectPaymentApi,
     recordCashPaymentApi,
@@ -12,6 +13,7 @@ import {
     getPaymentSummaryApi,
     type PaymentSummaryApi,
     type PendingPaymentApi,
+    type PaymentHistoryApi,
 } from '../../services/payments'
 
 type PaymentStatus =
@@ -19,6 +21,7 @@ type PaymentStatus =
     | 'TUNGGAK'
     | 'MENUNGGU_VERIFIKASI'
     | 'LUNAS'
+    | 'DITOLAK'
 
 interface Resident {
     id: string
@@ -84,6 +87,7 @@ function PaymentVerificationPage() {
     const [invoices, setInvoices] = useState<Invoice[]>([])
     const [residents, setResidents] = useState<Resident[]>([])
     const [pendingPayments, setPendingPayments] = useState<Invoice[]>([])
+    const [paymentHistory, setPaymentHistory] = useState<Invoice[]>([])
 
     const [paymentSummary, setPaymentSummary] =
         useState<PaymentSummaryApi>({
@@ -136,6 +140,7 @@ function PaymentVerificationPage() {
                 invoiceData,
                 pendingData,
                 summaryData,
+                historyData,
             ] = await Promise.all([
                 getBranchesApi(),
                 getInvoicesApi(),
@@ -145,6 +150,7 @@ function PaymentVerificationPage() {
                         ? undefined
                         : activeBranchCode,
                 ),
+                getPaymentHistoryApi(),
             ])
 
             const branchCodeById = new Map(
@@ -237,6 +243,39 @@ function PaymentVerificationPage() {
 
             setInvoices(mappedInvoices)
             setPendingPayments(mappedPending)
+
+            const historyStatusMap: Record<PaymentHistoryApi['VerificationStatus'], PaymentStatus> = {
+                MENUNGGU: 'MENUNGGU_VERIFIKASI',
+                TERVERIFIKASI: 'LUNAS',
+                DITOLAK: 'DITOLAK',
+            }
+            setPaymentHistory(historyData.map((payment: PaymentHistoryApi) => {
+                const relatedInvoice = invoiceById.get(payment.InvoiceId)
+                return {
+                    id: payment.PaymentId,
+                    invoice_id: payment.InvoiceId,
+                    payment_id: payment.PaymentId,
+                    resident_id: payment.ResidentId,
+                    branch_id: payment.BranchId,
+                    resident_name: payment.ResidentName,
+                    branch_code: branchCodeById.get(payment.BranchId) ?? '',
+                    room_no: payment.RoomNo,
+                    period_start: relatedInvoice?.period_start ?? '',
+                    period_end: relatedInvoice?.period_end ?? '',
+                    period_months: Number(payment.Period),
+                    rent_total: relatedInvoice?.rent_total ?? Number(payment.Amount),
+                    dp_deduction: relatedInvoice?.dp_deduction ?? 0,
+                    amount_due: Number(payment.Amount),
+                    due_date: toDateOnly(payment.DueDate),
+                    status: historyStatusMap[payment.VerificationStatus] ?? 'MENUNGGU_VERIFIKASI',
+                    payment_method: payment.Method,
+                    submitted_at: payment.SubmittedAt,
+                    proof_path: payment.ProofPath,
+                    proof_file_name: payment.ProofPath?.split(/[\\/]/).pop() || undefined,
+                    rejection_reason: payment.RejectionReason ?? undefined,
+                    verified_at: payment.VerifiedAt ?? undefined,
+                }
+            }))
             setResidents(Array.from(residentMap.values()))
             setPaymentSummary(summaryData)
         } catch (err) {
@@ -327,24 +366,32 @@ function PaymentVerificationPage() {
         [pendingPayments, activeBranchCode],
     )
 
-    // Backend saat ini hanya menyediakan daftar pembayaran yang menunggu verifikasi.
-    const filteredInvoices = useMemo(() => {
-        if (
-            statusFilter === 'SEMUA' ||
-            statusFilter === 'MENUNGGU_VERIFIKASI'
-        ) {
-            return pendingInvoices
-        }
-
-        return []
-    }, [pendingInvoices, statusFilter])
-
-    const selectedInvoice = pendingInvoices.find(
-        invoice => invoice.id === selectedInvoiceId,
+    const branchPaymentHistory = useMemo(
+        () => paymentHistory.filter(payment =>
+            activeBranchCode === ALL_BRANCHES ||
+            payment.branch_code === activeBranchCode,
+        ),
+        [paymentHistory, activeBranchCode],
     )
 
+    // Filter status memakai riwayat pembayaran dari backend (GET /payments/history).
+    const filteredInvoices = useMemo(() => {
+        if (statusFilter === 'MENUNGGU_VERIFIKASI') return pendingInvoices
+        if (statusFilter === 'SEMUA') return branchPaymentHistory
+        return branchPaymentHistory.filter(payment => payment.status === statusFilter)
+    }, [pendingInvoices, branchPaymentHistory, statusFilter])
+
+    const selectedInvoice =
+        filteredInvoices.find(invoice => invoice.id === selectedInvoiceId) ??
+        pendingInvoices.find(invoice => invoice.id === selectedInvoiceId)
+
     const selectedResident = selectedInvoice
-        ? residents.find(resident => resident.id === selectedInvoice.resident_id)
+        ? residents.find(resident => resident.id === selectedInvoice.resident_id) ?? {
+            id: selectedInvoice.resident_id,
+            name: selectedInvoice.resident_name,
+            branch_code: selectedInvoice.branch_code,
+            room_no: selectedInvoice.room_no,
+        }
         : undefined
 
 
@@ -448,6 +495,7 @@ function PaymentVerificationPage() {
             TUNGGAK: 'Tunggak',
             MENUNGGU_VERIFIKASI: 'Menunggu Verifikasi',
             LUNAS: 'Terverifikasi',
+            DITOLAK: 'Ditolak',
         }
 
         return labels[status]
@@ -819,7 +867,7 @@ function PaymentVerificationPage() {
                                                 >
                                                     <td>
                                                         <strong>
-                                                            {resident?.name ?? 'Penghuni'}
+                                                            {resident?.name ?? invoice.resident_name ?? 'Penghuni'}
                                                         </strong>
                                                         <small>
                                                             {invoice.branch_code} ·
@@ -842,7 +890,7 @@ function PaymentVerificationPage() {
 
                                                     <td>
                                                         <span className="verification-method">
-                                                            TRANSFER
+                                                            {invoice.payment_method ?? 'TRANSFER'}
                                                         </span>
                                                     </td>
 

@@ -365,7 +365,7 @@ GO
 --      - GRANT SELECT  : 6 view.
 --      - GRANT INSERT  : 15 tabel.
 --      - GRANT UPDATE  : column-level pada 17 tabel (52 kolom).
---      - GRANT DELETE  : dbo.foto_kamar.
+--      - GRANT DELETE  : dbo.foto_kamar, dbo.kamar, dbo.fasilitas_kamar, dbo.cabang, dbo.pengaturan_sistem.
 --      - GRANT EXECUTE : 12 SP + 3 function.
 --   d. COMMIT jika semua berhasil; ROLLBACK + THROW jika ada yang gagal.
 -- =============================================================================
@@ -745,6 +745,11 @@ BEGIN TRY
     -- BAGIAN 5/6 — GRANT DELETE pada dbo.foto_kamar saja
     -- =======================================================================
     GRANT DELETE ON dbo.foto_kamar TO [aprilia_kost_smbd_runtime];  -- rooms.service.ts deletePhoto
+    -- Hapus kamar/cabang tanpa riwayat transaksi (lihat 10_grant_delete_room_branch.sql)
+    GRANT DELETE ON dbo.kamar           TO [aprilia_kost_smbd_runtime]; -- rooms.service.ts deleteRoom
+    GRANT DELETE ON dbo.fasilitas_kamar TO [aprilia_kost_smbd_runtime]; -- rooms.service.ts deleteRoom
+    GRANT DELETE ON dbo.cabang          TO [aprilia_kost_smbd_runtime]; -- branches.service.ts deleteBranch
+    GRANT DELETE ON dbo.pengaturan_sistem TO [aprilia_kost_smbd_runtime]; -- branches.service.ts deleteBranch (konfigurasi cabang)
 
     -- =======================================================================
     -- BAGIAN 6/6 — GRANT EXECUTE pada 12 Stored Procedure + 3 Function
@@ -948,7 +953,7 @@ DECLARE
         JOIN sys.objects o ON o.object_id = dp.major_id
         WHERE pr.name = N'aprilia_kost_smbd_runtime' AND dp.type = 'DL' AND dp.state IN ('G','W')
           AND dp.class = 1 AND SCHEMA_NAME(o.schema_id) = N'dbo'
-    ) = 1 AND EXISTS (
+    ) = 5 AND EXISTS (  -- foto_kamar, kamar, fasilitas_kamar, cabang, pengaturan_sistem
         SELECT 1 FROM sys.database_permissions dp
         JOIN sys.database_principals pr ON pr.principal_id = dp.grantee_principal_id
         WHERE pr.name = N'aprilia_kost_smbd_runtime' AND dp.type = 'DL' AND dp.state IN ('G','W')

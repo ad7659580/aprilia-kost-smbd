@@ -243,7 +243,7 @@ DECLARE
         JOIN sys.objects o ON o.object_id = dp.major_id
         WHERE pr.name = N'aprilia_kost_smbd_runtime' AND dp.type = 'DL' AND dp.state IN ('G','W')
           AND dp.class = 1 AND SCHEMA_NAME(o.schema_id) = N'dbo'
-    ) = 1 AND EXISTS (
+    ) = 5 AND EXISTS (  -- foto_kamar, kamar, fasilitas_kamar, cabang, pengaturan_sistem
         SELECT 1 FROM sys.database_permissions dp
         JOIN sys.database_principals pr ON pr.principal_id = dp.grantee_principal_id
         WHERE pr.name = N'aprilia_kost_smbd_runtime' AND dp.type = 'DL' AND dp.state IN ('G','W')
