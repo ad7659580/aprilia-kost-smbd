@@ -129,6 +129,7 @@ jest.mock('../src/modules/complaints/complaints.controller', () => ({
   complaintsController: {
     getMyComplaints: jest.fn(),
     createComplaint: jest.fn(),
+    previewMyPhoto: jest.fn(),
   },
   complaintUpload: (_req: express.Request, _res: express.Response, next: express.NextFunction) => next(),
 }));

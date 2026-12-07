@@ -183,17 +183,29 @@ export class ComplaintsService {
     });
   }
 
-  async getComplaintPhotoFile(complaintId: string) {
+  /**
+   * Mengambil berkas foto keluhan. Jika residentId diberikan, hanya keluhan
+   * milik penghuni tersebut yang dapat diakses (selain itu dianggap tidak ada).
+   */
+  async getComplaintPhotoFile(complaintId: string, residentId?: string) {
     const pool = await getDbPool();
 
-    const result = await pool
+    const request = pool
       .request()
-      .input('id', mssql.UniqueIdentifier, complaintId)
-      .query(`
+      .input('id', mssql.UniqueIdentifier, complaintId);
+
+    let sql = `
         SELECT PhotoPath
         FROM dbo.keluhan_fasilitas
         WHERE ComplaintId = @id
-      `);
+      `;
+
+    if (residentId) {
+      request.input('residentId', mssql.UniqueIdentifier, residentId);
+      sql += ' AND ResidentId = @residentId';
+    }
+
+    const result = await request.query(sql);
 
     if (result.recordset.length === 0) {
       throw new AppError(

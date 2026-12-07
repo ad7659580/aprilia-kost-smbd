@@ -38,6 +38,7 @@ import {
     type ResidentComplaintApi,
     type ResidentComplaintStatus,
 } from '../../services/resident-complaints'
+import { getComplaintPhotoBlobApi } from '../../services/complaints'
 
 // Batas file mengikuti kontrak backend.
 const MAX_DESCRIPTION_LENGTH = 1500
@@ -139,6 +140,30 @@ function ComplaintsPage() {
     const [formError, setFormError] = useState('')
     const [pageMessage, setPageMessage] = useState('')
     const [submitting, setSubmitting] = useState(false)
+    const [openingPhotoId, setOpeningPhotoId] = useState<string | null>(null)
+
+    // Membuka kembali foto keluhan milik penghuni di tab baru.
+    const handleOpenPhoto = async (complaintId: string) => {
+        if (openingPhotoId) return
+        // Buka tab lebih dulu (sinkron dengan klik) agar tidak diblokir popup blocker.
+        const photoWindow = window.open('', '_blank')
+        setOpeningPhotoId(complaintId)
+        try {
+            const blob = await getComplaintPhotoBlobApi(complaintId, 'preview', 'resident')
+            const url = URL.createObjectURL(blob)
+            if (photoWindow) {
+                photoWindow.location.href = url
+            } else {
+                window.location.href = url
+            }
+            window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+        } catch (error) {
+            photoWindow?.close()
+            window.alert(error instanceof Error ? error.message : 'Foto keluhan gagal dibuka.')
+        } finally {
+            setOpeningPhotoId(null)
+        }
+    }
 
     const loadPageData = useCallback(async () => {
         setLoading(true)
@@ -471,9 +496,15 @@ function ComplaintsPage() {
                                                 <div className="complaints-description">
                                                     <p>{item.Description}</p>
                                                     {item.PhotoPath && (
-                                                        <span className="complaints-attachment" title="Foto telah tersimpan pada server">
-                                                            <Paperclip size={13} /> Foto terlampir
-                                                        </span>
+                                                        <button
+                                                            type="button"
+                                                            className="complaints-attachment"
+                                                            title="Lihat foto keluhan"
+                                                            onClick={() => void handleOpenPhoto(item.ComplaintId)}
+                                                            disabled={openingPhotoId === item.ComplaintId}
+                                                        >
+                                                            <Paperclip size={13} /> {openingPhotoId === item.ComplaintId ? 'Membuka foto...' : 'Foto terlampir'}
+                                                        </button>
                                                     )}
                                                 </div>
                                             </td>

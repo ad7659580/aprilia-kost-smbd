@@ -10,10 +10,15 @@ export class ExpensesService {
 
     let sql = `
       SELECT e.ExpenseId, e.BranchId, c.Name AS BranchName, e.ExpenseDate,
-             e.Category, e.Amount, e.Description, e.RecordedBy, o.FullName AS RecordedByName
+             e.Category, e.Amount, e.Description, e.RecordedBy, e.RecordedByActorType,
+             COALESCE(o.FullName, sa.FullName) AS RecordedByName
       FROM dbo.pengeluaran e
       JOIN dbo.cabang c ON c.BranchId = e.BranchId
-      JOIN dbo.akun_pemilik o ON o.OwnerId = e.RecordedBy
+      -- LEFT JOIN agar pengeluaran yang dicatat Super Admin tetap tampil.
+      LEFT JOIN dbo.akun_pemilik o
+        ON o.OwnerId = e.RecordedBy AND e.RecordedByActorType = N'OWNER'
+      LEFT JOIN dbo.akun_super_admin sa
+        ON sa.SuperAdminId = e.RecordedBy AND e.RecordedByActorType = N'SUPER_ADMIN'
       WHERE 1=1
     `;
 

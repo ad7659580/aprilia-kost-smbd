@@ -62,6 +62,32 @@ export class ComplaintsController {
     }
   }
 
+  /** Pratinjau foto keluhan milik penghuni yang sedang login. */
+  async previewMyPhoto(req: Request, res: Response, next: NextFunction) {
+    try {
+      const file = await complaintsService.getComplaintPhotoFile(req.params.id, req.user!.sub);
+      const filename = path.basename(file.fullPath).replace(/["\r\n]/g, '_');
+
+      res.status(200);
+      res.setHeader('Content-Type', file.mimeType);
+      res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cache-Control', 'private, no-store');
+
+      file.stream.on('error', (error: Error) => {
+        if (!res.headersSent) {
+          next(error);
+        } else {
+          res.destroy(error);
+        }
+      });
+
+      file.stream.pipe(res);
+    } catch (err) {
+      next(err);
+    }
+  }
+
   async previewPhoto(req: Request, res: Response, next: NextFunction) {
     try {
       const file = await complaintsService.getComplaintPhotoFile(req.params.id);

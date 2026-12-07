@@ -4,7 +4,7 @@ import { complaintsController, complaintUpload } from '../complaints/complaints.
 import { authGuard } from '../../middlewares/authGuard';
 import { roleGuard } from '../../middlewares/roleGuard';
 import { validateRequest } from '../../middlewares/validate';
-import { CreateComplaintSchema } from '../complaints/complaints.validation';
+import { CreateComplaintSchema, ComplaintIdParamSchema } from '../complaints/complaints.validation';
 
 const router = Router();
 
@@ -24,6 +24,12 @@ router.post(
   complaintUpload,
   validateRequest(CreateComplaintSchema),
   complaintsController.createComplaint
+);
+// Penghuni membuka kembali foto keluhan miliknya sendiri
+router.get(
+  '/complaints/:id/photo',
+  validateRequest(ComplaintIdParamSchema),
+  complaintsController.previewMyPhoto
 );
 
 export default router;

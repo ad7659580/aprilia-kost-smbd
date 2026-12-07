@@ -110,13 +110,15 @@ export function getComplaintWhatsAppApi(
 export async function getComplaintPhotoBlobApi(
     complaintId: string,
     action: 'preview' | 'download' = 'preview',
+    scope: 'owner' | 'resident' = 'owner',
 ): Promise<Blob> {
     const token = getAccessToken()
 
     const suffix = action === 'download' ? '/download' : ''
 
-    const endpoint =
-        `/api/v1/complaints/${encodeURIComponent(complaintId)}/photo${suffix}`
+    const endpoint = scope === 'resident'
+        ? `/api/v1/resident-portal/me/complaints/${encodeURIComponent(complaintId)}/photo`
+        : `/api/v1/complaints/${encodeURIComponent(complaintId)}/photo${suffix}`
 
     const response = await fetch(endpoint, {
         method: 'GET',

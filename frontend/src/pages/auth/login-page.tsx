@@ -1,5 +1,5 @@
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import AuthLayout from '../../layouts/auth-layout'
 import { loginSuperAdmin, loginOwner, loginResident } from '../../services/auth'
@@ -61,6 +61,9 @@ function LoginPage() {
 
     const [rememberSession, setRememberSession] = useState(false)
     const [message, setMessage] = useState('')
+    const [isSubmitting, setIsSubmitting] = useState(false)
+    // Penjaga sinkron agar double klik tidak mengirim dua request login.
+    const submittingRef = useRef(false)
 
     function handleRoleChange(selectedRole: LoginRole) {
         setRole(selectedRole)
@@ -69,6 +72,18 @@ function LoginPage() {
 
     async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault()
+        if (submittingRef.current) return
+        submittingRef.current = true
+        setIsSubmitting(true)
+        try {
+            await submitLogin()
+        } finally {
+            submittingRef.current = false
+            setIsSubmitting(false)
+        }
+    }
+
+    async function submitLogin() {
         setMessage('')
 
         if (role === 'super_admin') {
@@ -416,8 +431,10 @@ function LoginPage() {
                                 <button
                                     type="submit"
                                     className="login-submit"
+                                    disabled={isSubmitting}
+                                    aria-busy={isSubmitting}
                                 >
-                                    <span>Masuk</span>
+                                    <span>{isSubmitting ? 'Memproses...' : 'Masuk'}</span>
 
                                     <svg
                                         width="19"
