@@ -336,24 +336,12 @@ BEGIN
 
     INSERT INTO dbo.audit_logs
     (
-        ActorType,
-        ActorId,
-        EventType,
-        ResourceType,
-        ResourceId,
-        OccurredAt,
-        Result,
-        Details
+        ActorType, ActorId, EventType, ResourceType,
+        ResourceId, OccurredAt, Result, Details
     )
     SELECT
-        @v_actor_type,
-        @v_actor_id,
-        N'UPDATE_PEMBAYARAN',
-        N'pembayaran',
-        i.PaymentId,
-        @v_now,
-        N'SUCCESS',
-        j.Details
+        @v_actor_type, @v_actor_id, N'UPDATE_PEMBAYARAN',
+        N'pembayaran', i.PaymentId, @v_now, N'SUCCESS', j.Details
     FROM inserted AS i
     INNER JOIN deleted AS d ON d.PaymentId = i.PaymentId
     CROSS APPLY

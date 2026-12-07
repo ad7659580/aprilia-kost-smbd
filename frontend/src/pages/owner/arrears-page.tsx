@@ -606,7 +606,7 @@ function ArrearsPage() {
                                             <strong>{item.residentName}</strong>
 
                                             <span>
-                                                {item.branchName} Â· Kamar{' '}
+                                                {item.branchName} {'·'} Kamar{' '}
                                                 {item.roomNo}
                                             </span>
 
@@ -654,7 +654,7 @@ function ArrearsPage() {
                                         <span>DETAIL TUNGGAKAN</span>
                                         <h3>{selectedItem.residentName}</h3>
                                         <p>
-                                            {selectedItem.branchName} Â· Kamar{' '}
+                                            {selectedItem.branchName} {'·'} Kamar{' '}
                                             {selectedItem.roomNo}
                                         </p>
                                     </div>

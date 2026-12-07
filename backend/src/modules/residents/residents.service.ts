@@ -123,6 +123,44 @@ export class ResidentsService {
     const checkInId = checkinQuery.recordset[0].CheckInId;
 
     return withActorContext({ actorId: ownerId, actorType }, async (tx) => {
+      // Check-out hanya boleh bila seluruh kewajiban pembayaran penghuni selesai.
+      // Ditolak jika masih ada (pada semua sewa penghuni ini):
+      //  - tagihan berstatus selain LUNAS (BELUM_DIBAYAR, TUNGGAK,
+      //    MENUNGGU_VERIFIKASI), baik sudah maupun belum jatuh tempo;
+      //  - pembayaran yang masih MENUNGGU verifikasi;
+      //  - denda pelanggaran yang masih DICATAT (belum dibayar/dibatalkan).
+      // Dicek di dalam transaksi yang sama, sebelum sp_checkout_resident.
+      const obligationCheck = await new mssql.Request(tx)
+        .input('residentId', mssql.UniqueIdentifier, residentId)
+        .query(`
+          SELECT
+            (SELECT COUNT(*)
+               FROM dbo.tagihan t
+               INNER JOIN dbo.check_ins ci ON ci.CheckInId = t.CheckInId
+              WHERE ci.ResidentId = @residentId
+                AND t.Status <> N'LUNAS') AS OpenInvoices,
+            (SELECT COUNT(*)
+               FROM dbo.pembayaran pb
+               INNER JOIN dbo.tagihan t ON t.InvoiceId = pb.InvoiceId
+               INNER JOIN dbo.check_ins ci ON ci.CheckInId = t.CheckInId
+              WHERE ci.ResidentId = @residentId
+                AND pb.VerificationStatus = N'MENUNGGU') AS PendingPayments,
+            (SELECT COUNT(*)
+               FROM dbo.pelanggaran_penghuni pp
+              WHERE pp.ResidentId = @residentId
+                AND pp.Status = N'DICATAT'
+                AND pp.FineAmount > 0) AS UnpaidFines
+        `);
+
+      const { OpenInvoices, PendingPayments, UnpaidFines } = obligationCheck.recordset[0];
+      if (Number(OpenInvoices) > 0 || Number(PendingPayments) > 0 || Number(UnpaidFines) > 0) {
+        throw new AppError(
+          409,
+          'ERR-CHK-04',
+          'Check-out ditolak: penghuni masih memiliki tagihan atau pembayaran yang belum diselesaikan. Selesaikan seluruh kewajiban pembayaran terlebih dahulu.'
+        );
+      }
+
       const req = new mssql.Request(tx);
       req.input('p_checkin_id', mssql.Char(36), checkInId);
       req.input('p_checkout_date', mssql.Date, checkoutDate);
