@@ -1,3 +1,4 @@
+import PageBreadcrumb from '../../components/common/page-breadcrumb'
 import { useEffect, useMemo, useState } from 'react'
 import {
     Download,
@@ -294,9 +295,7 @@ function ReceiptsPage() {
     return (
         <OwnerLayout>
             <div className="receipts-page">
-                <div className="receipts-breadcrumb">
-                    Finansial &amp; Kontrak <span>/</span> Kuitansi
-                </div>
+                <PageBreadcrumb items={['Finansial & Kontrol', 'Kuitansi']} />
 
                 <div className="receipts-heading">
                     <div>

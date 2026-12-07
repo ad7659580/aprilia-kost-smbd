@@ -1,3 +1,4 @@
+import PageBreadcrumb from '../../components/common/page-breadcrumb'
 import { useEffect, useMemo, useState } from 'react'
 import {
     Users,
@@ -467,17 +468,10 @@ function ContinuationsPage() {
     return (
         <OwnerLayout>
             <div className="continuation-page">
-                <div className="continuation-breadcrumb">
-                    Dashboard <span>/</span> Finansial &amp; Kontrol <span>/</span>
-                    <strong>Kelanjutan Sewa</strong>
-                </div>
+                <PageBreadcrumb items={['Finansial & Kontrol', 'Kelanjutan Sewa']} />
 
                 <div className="continuation-heading">
                     <div>
-                        <span className="continuation-eyebrow">
-                            <CalendarCheck size={15} />
-                            FINANSIAL &amp; KONTROL
-                        </span>
                         <h1>Konfirmasi Kelanjutan Sewa</h1>
                         <p>
                             Pantau keputusan penghuni menjelang akhir masa sewa dan catat status kelanjutannya.

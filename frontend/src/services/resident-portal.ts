@@ -81,3 +81,26 @@ export function getMyFacilitiesApi(): Promise<ResidentFacilityApi[]> {
 export function getMyServicesApi(): Promise<ResidentServiceApi[]> {
     return apiRequest<ResidentServiceApi[]>('/resident-portal/me/services')
 }
+
+// Informasi rekening penerima & WhatsApp pengelola dari Pengaturan Sistem cabang penghuni.
+export interface ResidentContactInfoApi {
+    branchId: string | null
+    branchName: string | null
+    bankAccount: string | null
+    ownerWhatsApp: string | null
+}
+
+export function getResidentContactInfoApi(): Promise<ResidentContactInfoApi> {
+    return apiRequest<ResidentContactInfoApi>('/resident-portal/me/contact-info')
+}
+
+// Normalisasi nomor WhatsApp ke format internasional (62...) untuk tautan wa.me.
+export function toWhatsAppLink(phone: string | null | undefined, message?: string): string | null {
+    if (!phone) return null
+    let digits = phone.replace(/\D/g, '')
+    if (digits.startsWith('0')) digits = `62${digits.slice(1)}`
+    else if (digits.startsWith('8')) digits = `62${digits}`
+    if (!/^62\d{8,13}$/.test(digits)) return null
+    const text = message ? `?text=${encodeURIComponent(message)}` : ''
+    return `https://wa.me/${digits}${text}`
+}

@@ -34,7 +34,7 @@ export class RoomsController {
 
   async deleteRoom(req: Request, res: Response, next: NextFunction) {
     try {
-      const data = await roomsService.deleteRoom(req.params.id);
+      const data = await roomsService.deleteRoom(req.params.id, req.user!.sub);
       sendSuccess(res, data, 'Kamar berhasil dihapus', 200);
     } catch (err) {
       next(err);

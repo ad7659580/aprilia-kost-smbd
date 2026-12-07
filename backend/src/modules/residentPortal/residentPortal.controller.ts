@@ -30,6 +30,15 @@ export class ResidentPortalController {
     }
   }
 
+  async getContactInfo(req: Request, res: Response, next: NextFunction) {
+    try {
+      const data = await residentPortalService.getMyContactInfo(req.user!.sub);
+      sendSuccess(res, data, 'Informasi pembayaran & kontak pengelola berhasil diambil', 200);
+    } catch (err) {
+      next(err);
+    }
+  }
+
   async getFacilities(req: Request, res: Response, next: NextFunction) {
     try {
       const data = await residentPortalService.getMyFacilities(req.user!.sub);

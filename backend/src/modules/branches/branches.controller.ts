@@ -41,7 +41,7 @@ export class BranchesController {
 
   async deleteBranch(req: Request, res: Response, next: NextFunction) {
     try {
-      const data = await branchesService.deleteBranch(req.params.id);
+      const data = await branchesService.deleteBranch(req.params.id, req.user!.sub);
       sendSuccess(res, data, 'Cabang berhasil dihapus', 200);
     } catch (err) {
       next(err);

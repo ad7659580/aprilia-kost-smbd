@@ -81,11 +81,14 @@ export function loginResident(
 }
 
 // Logout pengguna
-export function logoutUser(): Promise<null> {
+// Token dapat diberikan eksplisit agar logout tetap mengirim token
+// walaupun penyimpanan lokal sudah dibersihkan lebih dulu.
+export function logoutUser(token?: string | null): Promise<null> {
     return apiRequest<null>(
         '/auth/logout',
         {
             method: 'POST',
+            headers: token ? { Authorization: `Bearer ${token}` } : undefined,
         },
     )
 }

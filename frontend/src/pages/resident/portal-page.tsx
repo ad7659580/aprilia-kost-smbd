@@ -1,3 +1,4 @@
+import PageBreadcrumb from '../../components/common/page-breadcrumb'
 
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -26,6 +27,9 @@ import {
     getMyInvoicesApi,
     getMyPaymentsApi,
     getMyReceiptsApi,
+    getResidentContactInfoApi,
+    toWhatsAppLink,
+    type ResidentContactInfoApi,
     type ResidentInvoiceApi,
     type ResidentPaymentApi,
     type ResidentReceiptApi,
@@ -143,6 +147,31 @@ function PortalPage() {
     const [selectedReceipt, setSelectedReceipt] =
         useState<PortalReceipt | null>(null)
     const [notice, setNotice] = useState('')
+    const [contactInfo, setContactInfo] = useState<ResidentContactInfoApi | null>(null)
+    const [contactLoading, setContactLoading] = useState(Boolean(resident))
+
+    // Nomor WhatsApp Admin Kost diambil dari Pengaturan Sistem cabang penghuni.
+    const hasResident = Boolean(resident)
+
+    useEffect(() => {
+        if (!hasResident) return
+        let isActive = true
+
+        getResidentContactInfoApi()
+            .then((data) => {
+                if (isActive) setContactInfo(data)
+            })
+            .catch((error) => {
+                console.error('Gagal memuat kontak Admin Kost:', error)
+            })
+            .finally(() => {
+                if (isActive) setContactLoading(false)
+            })
+
+        return () => {
+            isActive = false
+        }
+    }, [hasResident])
 
     const branchName = authResident?.branchName || resident?.branch_code || '-'
     const residentId = resident?.id
@@ -484,10 +513,16 @@ function PortalPage() {
         printWindow.print()
     }
 
+    const adminWhatsAppLink = toWhatsAppLink(
+        contactInfo?.ownerWhatsApp,
+        resident
+            ? `Halo Admin Aprilia Kost, saya ${resident.name} (kamar ${resident.room_no || '-'}) ingin bertanya terkait tagihan.`
+            : undefined,
+    )
+
     const handleContactAdmin = () => {
-        window.alert(
-            'Nomor kontak Admin Kost belum tersedia pada data sistem. Silakan gunakan kontak resmi Aprilia Kost yang diberikan saat check-in.',
-        )
+        if (!adminWhatsAppLink) return
+        window.open(adminWhatsAppLink, '_blank', 'noopener,noreferrer')
     }
 
     if (!resident) {
@@ -519,20 +554,12 @@ function PortalPage() {
     return (
         <ResidentLayout>
             <div className="portal-page">
-                <div className="portal-breadcrumb">
-                    <span>Portal Penghuni</span>
-                    <span className="portal-breadcrumb-separator">›</span>
-                    <strong>Tagihan Saya</strong>
-                </div>
+                <PageBreadcrumb items={['Portal Penghuni', 'Tagihan Saya']} />
 
                 <div className="portal-heading">
                     <div>
-                        <span className="portal-eyebrow">
-                            <Wallet size={15} />
-                            PORTAL KEUANGAN PENGHUNI
-                        </span>
 
-                        <h1>Tagihan & Kuitansi</h1>
+                        <h1 className="page-title-standard">Tagihan & Kuitansi</h1>
 
                         <p>
                             Halo, {resident.name}. Pantau tagihan sewa,
@@ -1032,10 +1059,19 @@ function PortalPage() {
                             <button
                                 type="button"
                                 onClick={handleContactAdmin}
+                                disabled={!adminWhatsAppLink}
+                                title={adminWhatsAppLink ? 'Buka WhatsApp Admin Kost' : 'Nomor WhatsApp Admin Kost belum diatur'}
+                                style={adminWhatsAppLink ? undefined : { opacity: 0.55, cursor: 'not-allowed' }}
                             >
                                 <MessageCircle size={15} />
                                 Hubungi Admin Kost
                             </button>
+
+                            {!contactLoading && !adminWhatsAppLink && (
+                                <p style={{ marginTop: '8px', fontSize: '12px' }}>
+                                    Nomor WhatsApp Admin Kost belum diatur oleh pengelola.
+                                </p>
+                            )}
                         </section>
                     </div>
                 </section>

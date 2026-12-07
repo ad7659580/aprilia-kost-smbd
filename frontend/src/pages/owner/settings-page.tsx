@@ -1,3 +1,4 @@
+import PageBreadcrumb from '../../components/common/page-breadcrumb'
 import { useEffect, useMemo, useState } from 'react'
 import {
     AlertTriangle,
@@ -347,7 +348,7 @@ function SettingsPage() {
         return (
             <OwnerLayout>
                 <div className="settings-page">
-                    <div className="settings-breadcrumb">Beranda <span>›</span> <strong>Pengaturan Sistem</strong></div>
+                    <PageBreadcrumb items={['Preferensi', 'Pengaturan Sistem']} />
                     <div className="settings-empty">Memuat daftar cabang dari server...</div>
                 </div>
             </OwnerLayout>
@@ -358,7 +359,7 @@ function SettingsPage() {
         return (
             <OwnerLayout>
                 <div className="settings-page">
-                    <div className="settings-breadcrumb">Beranda <span>›</span> <strong>Pengaturan Sistem</strong></div>
+                    <PageBreadcrumb items={['Preferensi', 'Pengaturan Sistem']} />
                     <div className="settings-feedback error" role="alert">
                         <AlertTriangle size={16} />
                         <span>{branchesError}</span>
@@ -372,7 +373,7 @@ function SettingsPage() {
         return (
             <OwnerLayout>
                 <div className="settings-page">
-                    <div className="settings-breadcrumb">Beranda <span>›</span> <strong>Pengaturan Sistem</strong></div>
+                    <PageBreadcrumb items={['Preferensi', 'Pengaturan Sistem']} />
                     <div className="settings-empty">
                         <Building2 size={38} />
                         <h2>Data Cabang Belum Tersedia</h2>
@@ -386,9 +387,7 @@ function SettingsPage() {
     return (
         <OwnerLayout>
             <div className="settings-page">
-                <div className="settings-breadcrumb">
-                    Beranda <span>›</span> <strong>Pengaturan Sistem</strong>
-                </div>
+                <PageBreadcrumb items={['Preferensi', 'Pengaturan Sistem']} />
 
                 <div className="settings-page-header">
                     <div>

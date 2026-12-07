@@ -1,5 +1,5 @@
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { LogOut } from 'lucide-react'
 
@@ -13,6 +13,10 @@ import {
     clearResidentAuthSession,
 } from '../utils/kost-storage'
 import { logoutUser } from '../services/auth'
+import {
+    getResidentContactInfoApi,
+    toWhatsAppLink,
+} from '../services/resident-portal'
 import { clearAccessToken, getAccessToken } from '../services/api'
 
 function ResidentLayout({ children }: { children: React.ReactNode }) {
@@ -38,6 +42,31 @@ function ResidentLayout({ children }: { children: React.ReactNode }) {
             (branch) =>
                 branch.branch_code === resident?.branch_code,
         )?.name || resident?.branch_code || '-'
+
+    // Kontak pengelola dari Pengaturan Sistem cabang penghuni (data terbaru tiap halaman dibuka).
+    const [ownerWhatsApp, setOwnerWhatsApp] = useState<string | null>(null)
+
+    useEffect(() => {
+        if (!isAuthenticated) return
+        let active = true
+
+        getResidentContactInfoApi()
+            .then((data) => {
+                if (active) setOwnerWhatsApp(data.ownerWhatsApp)
+            })
+            .catch((error) => {
+                console.error('Gagal memuat kontak pengelola:', error)
+            })
+
+        return () => {
+            active = false
+        }
+    }, [isAuthenticated])
+
+    const contactLink = toWhatsAppLink(
+        ownerWhatsApp,
+        `Halo Admin Aprilia Kost, saya ${residentName} (kamar ${roomNumber}) membutuhkan bantuan.`,
+    )
 
     const initials = residentName
         .split(' ')
@@ -184,11 +213,19 @@ function ResidentLayout({ children }: { children: React.ReactNode }) {
                 </span>
 
                 <div className="resident-footer-links">
-                    <span>Kontak Pengelola</span>
+                    {contactLink ? (
+                        <a href={contactLink} target="_blank" rel="noopener noreferrer">Kontak Pengelola</a>
+                    ) : (
+                        <span title="Nomor WhatsApp pengelola belum diatur">Kontak Pengelola</span>
+                    )}
                     <span>•</span>
-                    <span>Tata Tertib Kost</span>
+                    <NavLink to="/resident/regulations">Tata Tertib Kost</NavLink>
                     <span>•</span>
-                    <span>Pusat Bantuan</span>
+                    {contactLink ? (
+                        <a href={contactLink} target="_blank" rel="noopener noreferrer">Pusat Bantuan</a>
+                    ) : (
+                        <span title="Nomor WhatsApp pengelola belum diatur">Pusat Bantuan</span>
+                    )}
                 </div>
             </footer>
         </div>

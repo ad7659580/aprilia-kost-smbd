@@ -642,8 +642,8 @@ export class RoomsService {
    * Menghapus kamar hanya jika belum pernah dipakai transaksi (booking, check-in, keluhan,
    * servis, riwayat harga). Fasilitas dan foto milik kamar ikut dihapus dalam satu transaksi.
    */
-  async deleteRoom(roomId: string) {
-    await this.getRoomById(roomId);
+  async deleteRoom(roomId: string, actorId: string) {
+    const room = await this.getRoomById(roomId);
     const pool = await getDbPool();
 
     const usage = await pool
@@ -688,6 +688,20 @@ export class RoomsService {
           DELETE FROM dbo.foto_kamar WHERE RoomId = @roomId;
           DELETE FROM dbo.fasilitas_kamar WHERE RoomId = @roomId;
           DELETE FROM dbo.kamar WHERE RoomId = @roomId;
+        `);
+      // Catat penghapusan kamar ke audit log dalam transaksi yang sama.
+      await new mssql.Request(tx)
+        .input('actorId', mssql.UniqueIdentifier, actorId)
+        .input('resId', mssql.UniqueIdentifier, roomId)
+        .input('details', mssql.NVarChar(mssql.MAX), JSON.stringify({
+          roomNo: (room as any)?.RoomNo ?? null,
+          branchId: (room as any)?.BranchId ?? null,
+          branchName: (room as any)?.BranchName ?? null,
+          roomType: (room as any)?.RoomType ?? null,
+        }))
+        .query(`
+          INSERT INTO dbo.audit_logs (AuditId, ActorType, ActorId, EventType, ResourceType, ResourceId, OccurredAt, Result, Details)
+          VALUES (NEWID(), N'SUPER_ADMIN', @actorId, N'DELETE_ROOM', N'kamar', @resId, SYSDATETIME(), N'SUCCESS', @details)
         `);
       await tx.commit();
     } catch (error) {

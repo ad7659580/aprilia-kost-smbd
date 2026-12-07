@@ -1,3 +1,4 @@
+import PageBreadcrumb from '../../components/common/page-breadcrumb'
 import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
 import {
     CalendarDays,
@@ -409,17 +410,10 @@ function FinanceReportPage() {
     return (
         <OwnerLayout>
             <div className="finance-page">
-                <div className="finance-breadcrumb">
-                    Dashboard <span>/</span> Finansial &amp; Kontrol <span>/</span>
-                    <strong>Laporan Keuangan</strong>
-                </div>
+                <PageBreadcrumb items={['Finansial & Kontrol', 'Laporan Keuangan']} />
 
                 <div className="finance-heading">
                     <div>
-                        <span className="finance-eyebrow">
-                            <ChartNoAxesCombined size={15} />
-                            FINANSIAL &amp; KONTROL
-                        </span>
                         <h1>Laporan Keuangan</h1>
                         <p>
                             Pantau ringkasan keuangan Aprilia Kost berdasarkan cabang,

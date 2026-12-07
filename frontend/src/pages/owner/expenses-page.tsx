@@ -1,3 +1,4 @@
+import PageBreadcrumb from '../../components/common/page-breadcrumb'
 import { useEffect, useMemo, useState } from 'react'
 import {
     Plus,
@@ -340,10 +341,7 @@ function ExpensesPage() {
     return (
         <OwnerLayout>
             <div className="expenses-page">
-                <div className="expenses-breadcrumb">
-                    Dashboard <span>/</span> Keuangan <span>/</span>
-                    <strong>Pengeluaran</strong>
-                </div>
+                <PageBreadcrumb items={['Finansial & Kontrol', 'Pengeluaran']} />
 
                 <div className="expenses-heading">
                     <div>

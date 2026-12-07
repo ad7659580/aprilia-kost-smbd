@@ -1,4 +1,5 @@
 
+import PageBreadcrumb from '../../components/common/page-breadcrumb'
 import { useEffect, useMemo, useState } from 'react'
 import OwnerLayout from '../../layouts/owner-layout'
 import { getBranchesApi } from '../../services/branches'
@@ -719,9 +720,7 @@ function PaymentVerificationPage() {
     return (
         <OwnerLayout>
             <div className="verification-page">
-                <div className="verification-breadcrumb">
-                    Finansial &amp; Kontrak <span>/</span> Verifikasi Pembayaran
-                </div>
+                <PageBreadcrumb items={['Finansial & Kontrol', 'Verifikasi Pembayaran']} />
 
                 <div className="verification-heading">
                     <div>

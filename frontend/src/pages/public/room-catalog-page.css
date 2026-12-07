@@ -2,14 +2,14 @@
    File ini melengkapi room-catalog-page.tsx yang mengimpor stylesheet ini. */
 
 .room-catalog-page {
-    --catalog-primary: #6d4aff;
-    --catalog-primary-dark: #5635df;
-    --catalog-primary-soft: #f1edff;
-    --catalog-ink: #242338;
-    --catalog-muted: #77768b;
-    --catalog-border: #eceaf2;
+    --catalog-primary: #8a5f8a;
+    --catalog-primary-dark: #8a5f8a;
+    --catalog-primary-soft: #f9f3f9;
+    --catalog-ink: #382338;
+    --catalog-muted: #8b768b;
+    --catalog-border: #f2eaf2;
     --catalog-surface: #ffffff;
-    --catalog-page: #faf9fd;
+    --catalog-page: #fcfafc;
     color: var(--catalog-ink);
     display: flex;
     flex-direction: column;
@@ -32,10 +32,10 @@
     justify-content: center;
     min-height: 220px;
     padding: 38px 24px;
-    border: 1px solid #e7e0ff;
+    border: 1px solid #f4ebf4;
     border-radius: 22px;
     background: radial-gradient(circle at 12% 15%, rgba(255, 255, 255, .92), transparent 30%),
-        linear-gradient(125deg, #f5f1ff 0%, #eee9ff 48%, #f8f5ff 100%);
+        linear-gradient(125deg, #faf6fa 0%, #f8f0f8 48%, #fcf8fc 100%);
     text-align: center;
 }
 
@@ -43,7 +43,7 @@
 .catalog-hero::after {
     position: absolute;
     content: '';
-    border: 1px solid rgba(109, 74, 255, .11);
+    border: 1px solid rgba(138, 95, 138, .11);
     border-radius: 50%;
     pointer-events: none;
 }
@@ -69,10 +69,10 @@
     align-items: center;
     gap: 9px;
     padding: 7px 13px;
-    border: 1px solid #dfd6ff;
+    border: 1px solid #f1e4f1;
     border-radius: 999px;
     background: rgba(255, 255, 255, .78);
-    color: #6650bd;
+    color: #a16ca1;
     font-size: 11px;
     font-weight: 700;
     letter-spacing: .25px;
@@ -83,18 +83,18 @@
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: #8a70f6;
+    background: #8a5f8a;
 }
 
 .catalog-count-separator {
-    color: #b4a8e8;
+    color: #d4bcd4;
 }
 
 .catalog-hero h1 {
     position: relative;
     z-index: 1;
     margin: 17px 0 7px;
-    color: #292342;
+    color: #3e273e;
     font-size: clamp(27px, 4vw, 40px);
     font-weight: 800;
     letter-spacing: -1.1px;
@@ -105,7 +105,7 @@
     position: relative;
     z-index: 1;
     margin: 0;
-    color: #77708f;
+    color: #8f708f;
     font-size: 14px;
     line-height: 1.6;
 }
@@ -119,7 +119,7 @@
     border: 1px solid var(--catalog-border);
     border-radius: 16px;
     background: var(--catalog-surface);
-    box-shadow: 0 5px 20px rgba(42, 32, 82, .035);
+    box-shadow: 0 5px 20px rgba(70, 44, 70, .035);
 }
 
 .catalog-filter-field,
@@ -134,7 +134,7 @@
 .catalog-filter-field label,
 .catalog-price-filter label,
 .catalog-sort-field label {
-    color: #555269;
+    color: #695269;
     font-size: 11px;
     font-weight: 700;
 }
@@ -149,8 +149,8 @@
     right: 13px;
     width: 7px;
     height: 7px;
-    border-right: 1.7px solid #77718c;
-    border-bottom: 1.7px solid #77718c;
+    border-right: 1.7px solid #8c718c;
+    border-bottom: 1.7px solid #8c718c;
     content: '';
     pointer-events: none;
     transform: translateY(-70%) rotate(45deg);
@@ -163,10 +163,10 @@
     height: 42px;
     padding: 0 12px;
     outline: none;
-    border: 1px solid #e5e2ed;
+    border: 1px solid #ede2ed;
     border-radius: 9px;
     background: #fff;
-    color: #36334b;
+    color: #4b334b;
     font: inherit;
     font-size: 12px;
     transition: border-color .18s ease, box-shadow .18s ease;
@@ -178,13 +178,13 @@
 }
 
 .catalog-filter-panel input::placeholder {
-    color: #aaa6b8;
+    color: #b8a6b8;
 }
 
 .catalog-filter-panel select:focus,
 .catalog-filter-panel input:focus {
-    border-color: #a896ff;
-    box-shadow: 0 0 0 3px rgba(109, 74, 255, .1);
+    border-color: #d6bfd6;
+    box-shadow: 0 0 0 3px rgba(138, 95, 138, .1);
 }
 
 .catalog-price-filter>div {
@@ -226,14 +226,14 @@
 }
 
 .catalog-reset-btn {
-    border: 1px solid #e2ddf2;
+    border: 1px solid #efe0ef;
     background: #fff;
-    color: #6a6480;
+    color: #806480;
 }
 
 .catalog-reset-btn:hover {
-    border-color: #cfc5f5;
-    background: #f8f6ff;
+    border-color: #e8d2e8;
+    background: #fcf9fc;
 }
 
 .catalog-apply-btn:disabled,
@@ -302,10 +302,10 @@
     min-width: 155px;
     height: 38px;
     padding: 0 11px;
-    border: 1px solid #e5e2ed;
+    border: 1px solid #ede2ed;
     border-radius: 9px;
     background: #fff;
-    color: #4c4960;
+    color: #604960;
     font: inherit;
     font-size: 11px;
     outline: none;
@@ -320,24 +320,24 @@
 .catalog-room-card {
     min-width: 0;
     overflow: hidden;
-    border: 1px solid #ebe8f2;
+    border: 1px solid #f2e8f2;
     border-radius: 16px;
     background: #fff;
-    box-shadow: 0 5px 18px rgba(40, 31, 77, .045);
+    box-shadow: 0 5px 18px rgba(66, 42, 66, .045);
     transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
 }
 
 .catalog-room-card:hover {
     transform: translateY(-3px);
-    border-color: #d9d0fb;
-    box-shadow: 0 12px 28px rgba(57, 40, 112, .09);
+    border-color: #eeddee;
+    box-shadow: 0 12px 28px rgba(93, 59, 93, .09);
 }
 
 .catalog-room-image {
     position: relative;
     height: 205px;
     overflow: hidden;
-    background: linear-gradient(135deg, #eeeaf8, #e2deed);
+    background: linear-gradient(135deg, #f5edf5, #eddeed);
 }
 
 .catalog-room-image img {
@@ -362,7 +362,7 @@
     border: 1px solid rgba(255, 255, 255, .65);
     border-radius: 7px;
     background: rgba(255, 255, 255, .92);
-    color: #554c75;
+    color: #754c75;
     font-size: 10px;
     font-weight: 700;
     text-overflow: ellipsis;
@@ -412,7 +412,7 @@
 
 .catalog-room-title h3 {
     margin: 0;
-    color: #2c2940;
+    color: #402940;
     font-size: 15px;
     font-weight: 800;
     line-height: 1.4;
@@ -420,7 +420,7 @@
 
 .catalog-room-title p {
     margin: 5px 0 0;
-    color: #8b879b;
+    color: #9b879b;
     font-size: 11px;
 }
 
@@ -446,10 +446,10 @@
     display: inline-flex;
     align-items: center;
     padding: 5px 8px;
-    border: 1px solid #eeeaf8;
+    border: 1px solid #f5edf5;
     border-radius: 6px;
-    background: #f8f6ff;
-    color: #6b6385;
+    background: #fcf9fc;
+    color: #856385;
     font-size: 9px;
     font-weight: 600;
 }
@@ -461,7 +461,7 @@
     gap: 10px;
     margin-top: auto;
     padding-top: 13px;
-    border-top: 1px solid #f0eef5;
+    border-top: 1px solid #f5eef5;
 }
 
 .catalog-room-price>div {
@@ -472,7 +472,7 @@
 }
 
 .catalog-room-price>div>span {
-    color: #8a8699;
+    color: #998699;
     font-size: 10px;
 }
 
@@ -486,7 +486,7 @@
 
 .catalog-room-price strong small {
     margin-left: 3px;
-    color: #89849b;
+    color: #9b849b;
     font-size: 10px;
     font-weight: 600;
 }
@@ -498,7 +498,7 @@
     gap: 5px;
     min-height: 35px;
     padding: 0 11px;
-    border: 1px solid #ded6ff;
+    border: 1px solid #f1e4f1;
     border-radius: 8px;
     background: var(--catalog-primary-soft);
     color: var(--catalog-primary);
@@ -510,8 +510,8 @@
 }
 
 .catalog-detail-btn:hover {
-    border-color: #c5b8ff;
-    background: #e8e1ff;
+    border-color: #e7d0e7;
+    background: #f5ebf5;
 }
 
 .catalog-state-card {
@@ -522,15 +522,15 @@
     gap: 10px;
     min-height: 260px;
     padding: 28px;
-    border: 1px dashed #dcd6ed;
+    border: 1px dashed #ebd8eb;
     border-radius: 16px;
     background: #fff;
-    color: #827c98;
+    color: #987c98;
     text-align: center;
 }
 
 .catalog-state-card>svg {
-    color: #9b8bdc;
+    color: #8a5f8a;
 }
 
 .catalog-state-card.error>svg {
@@ -539,32 +539,32 @@
 
 .catalog-state-card h3 {
     margin: 3px 0 0;
-    color: #39354d;
+    color: #4d354d;
     font-size: 17px;
 }
 
 .catalog-state-card p {
     max-width: 520px;
     margin: 0;
-    color: #817c91;
+    color: #917c91;
     font-size: 12px;
     line-height: 1.65;
 }
 
 .catalog-state-card button {
     margin-top: 7px;
-    border: 1px solid #ded6ff;
+    border: 1px solid #f1e4f1;
     background: var(--catalog-primary-soft);
     color: var(--catalog-primary);
 }
 
 .catalog-state-card button:hover {
-    background: #e8e1ff;
+    background: #f5ebf5;
 }
 
 .catalog-skeleton-card {
     overflow: hidden;
-    border: 1px solid #ebe8f2;
+    border: 1px solid #f2e8f2;
     border-radius: 16px;
     background: #fff;
 }
@@ -574,7 +574,7 @@
 .catalog-skeleton-price {
     position: relative;
     overflow: hidden;
-    background: #efedf4;
+    background: #f4edf4;
 }
 
 .catalog-skeleton-image {
@@ -641,7 +641,7 @@
 }
 
 .catalog-pagination>span {
-    color: #777287;
+    color: #877287;
     font-size: 11px;
 }
 
@@ -658,10 +658,10 @@
     min-width: 32px;
     height: 32px;
     padding: 0 8px;
-    border: 1px solid #e8e4f1;
+    border: 1px solid #f1e4f1;
     border-radius: 8px;
     background: #fff;
-    color: #615b76;
+    color: #765b76;
     cursor: pointer;
     font: inherit;
     font-size: 11px;
@@ -669,8 +669,8 @@
 }
 
 .catalog-pagination button:hover:not(:disabled) {
-    border-color: #cfc3ff;
-    background: #f6f3ff;
+    border-color: #ebd7eb;
+    background: #fbf7fb;
 }
 
 .catalog-pagination button.active {
@@ -689,9 +689,9 @@
     align-items: center;
     gap: 15px;
     padding: 19px 21px;
-    border: 1px solid #e7e0ff;
+    border: 1px solid #f4ebf4;
     border-radius: 15px;
-    background: linear-gradient(110deg, #f5f1ff, #fbfaff);
+    background: linear-gradient(110deg, #faf6fa, #fdfcfd);
 }
 
 .catalog-help-icon {
@@ -702,7 +702,7 @@
     width: 43px;
     height: 43px;
     border-radius: 12px;
-    background: #e8e1ff;
+    background: #f5ebf5;
     color: var(--catalog-primary);
 }
 
@@ -713,14 +713,14 @@
 
 .catalog-help-copy h3 {
     margin: 0;
-    color: #39334f;
+    color: #4f334f;
     font-size: 13px;
     font-weight: 800;
 }
 
 .catalog-help-copy p {
     margin: 5px 0 0;
-    color: #7b758e;
+    color: #8e758e;
     font-size: 11px;
     line-height: 1.6;
 }

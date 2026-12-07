@@ -6,7 +6,7 @@ import {
     type FormEvent,
     type ChangeEvent,
 } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
     Plus,
     ClipboardList,
@@ -128,7 +128,9 @@ function ComplaintsPage() {
     const [loadError, setLoadError] = useState('')
 
     const [activeTab, setActiveTab] = useState<ComplaintTab>('DAFTAR')
-    const [showForm, setShowForm] = useState(false)
+    // Form dapat dibuka langsung dari tombol "Lapor Kerusakan" di halaman Fasilitas & Servis (?lapor=1).
+    const [searchParams, setSearchParams] = useSearchParams()
+    const [showForm, setShowForm] = useState(() => searchParams.get('lapor') === '1')
     const [facilityValue, setFacilityValue] = useState('')
     const [description, setDescription] = useState('')
     const [photoFile, setPhotoFile] = useState<File | null>(null)
@@ -214,6 +216,7 @@ function ComplaintsPage() {
     const closeForm = () => {
         if (submitting) return
         setShowForm(false)
+        if (searchParams.has('lapor')) setSearchParams({}, { replace: true })
         setFormError('')
         setPhotoFile(null)
     }
@@ -293,6 +296,7 @@ function ComplaintsPage() {
             })
 
             setShowForm(false)
+            if (searchParams.has('lapor')) setSearchParams({}, { replace: true })
             setFacilityValue('')
             setDescription('')
             setPhotoFile(null)
@@ -423,9 +427,6 @@ function ComplaintsPage() {
                             </button>
                         </div>
 
-                        <button type="button" className="complaints-add-btn" onClick={openComplaintForm} disabled={loading}>
-                            <Plus size={17} /> Lapor Kerusakan
-                        </button>
                     </div>
 
                     {loading ? (

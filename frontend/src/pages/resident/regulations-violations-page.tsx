@@ -1,3 +1,4 @@
+import PageBreadcrumb from '../../components/common/page-breadcrumb'
 import { useEffect, useState } from 'react'
 import { BookOpenCheck, AlertTriangle } from 'lucide-react'
 import ResidentLayout from '../../layouts/resident-layout'
@@ -40,10 +41,11 @@ export default function ResidentRegulationsViolationsPage() {
 
     return (
         <ResidentLayout>
-            <div style={{ padding: '24px', maxWidth: '1000px', margin: '0 auto', display: 'grid', gap: '20px' }}>
+            <div style={{ width: '100%', maxWidth: '1000px', margin: '0 auto', display: 'grid', gap: '20px' }}>
                 <div>
-                    <h1 style={{ margin: 0, fontSize: '22px' }}>Peraturan Kost & Catatan Pelanggaran</h1>
-                    <p style={{ margin: '4px 0 0', color: '#64748b', fontSize: '14px' }}>
+                    <PageBreadcrumb items={['Portal Penghuni', 'Peraturan & Pelanggaran']} />
+                    <h1 className="page-title-standard">Peraturan Kost & Catatan Pelanggaran</h1>
+                    <p style={{ margin: '4px 0 0', color: '#716374', fontSize: '16px', lineHeight: 1.6 }}>
                         Informasi tata tertib global yang berlaku, daftar denda, serta riwayat pelanggaran Anda.
                     </p>
                 </div>

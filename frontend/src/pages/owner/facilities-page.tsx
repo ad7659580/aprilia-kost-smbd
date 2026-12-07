@@ -1,3 +1,4 @@
+import PageBreadcrumb from '../../components/common/page-breadcrumb'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import {
     ArrowLeft,
@@ -376,9 +377,7 @@ function FacilitiesPage() {
     return (
         <OwnerLayout>
             <div className="facilities-page">
-                <div className="dashboard-breadcrumb">
-                    Beranda <span>›</span> <strong>Fasilitas &amp; Servis</strong>
-                </div>
+                <PageBreadcrumb items={['Operasional', 'Fasilitas & Servis']} />
 
                 {pageError && (
                     <div className="facilities-error" role="alert">

@@ -110,8 +110,8 @@ export class BranchesService {
    * Baris pengaturan_sistem cabang (konfigurasi, bukan riwayat transaksi) ikut dihapus
    * dalam transaksi yang sama. Cabang yang sudah dipakai tidak dihapus agar riwayat tetap utuh.
    */
-  async deleteBranch(id: string) {
-    await this.getBranchById(id);
+  async deleteBranch(id: string, actorId: string) {
+    const branch = await this.getBranchById(id);
     const pool = await getDbPool();
 
     const usage = await pool
@@ -146,6 +146,18 @@ export class BranchesService {
         .query(`
           DELETE FROM dbo.pengaturan_sistem WHERE BranchId = @id;
           DELETE FROM dbo.cabang WHERE BranchId = @id;
+        `);
+      // Catat penghapusan cabang ke audit log dalam transaksi yang sama.
+      await new mssql.Request(tx)
+        .input('actorId', mssql.UniqueIdentifier, actorId)
+        .input('resId', mssql.UniqueIdentifier, id)
+        .input('details', mssql.NVarChar(mssql.MAX), JSON.stringify({
+          branchCode: (branch as any)?.BranchCode ?? null,
+          name: (branch as any)?.Name ?? null,
+        }))
+        .query(`
+          INSERT INTO dbo.audit_logs (AuditId, ActorType, ActorId, EventType, ResourceType, ResourceId, OccurredAt, Result, Details)
+          VALUES (NEWID(), N'SUPER_ADMIN', @actorId, N'DELETE_BRANCH', N'cabang', @resId, SYSDATETIME(), N'SUCCESS', @details)
         `);
       await tx.commit();
     } catch (error) {

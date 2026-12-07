@@ -50,3 +50,13 @@ Thumbs.db
 # Local seed backups / prep scripts
 db/06_seeds_smbd_original_backup.sql
 db/prepare_06_demo_preserve_accounts.ps1
+
+# Claude Code local files
+.claude/
+
+# Local instruction files
+AGENTS.md
+
+# Visual Studio local files
+db/.vs/
+db/migrations/.vs/

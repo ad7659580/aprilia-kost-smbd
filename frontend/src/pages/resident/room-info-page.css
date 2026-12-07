@@ -1,11 +1,11 @@
 /* Styling halaman Fasilitas & Servis Penghuni */
 
 .room-info-page {
-    --room-info-primary: #6d4aff;
-    --room-info-primary-soft: #f1edff;
-    --room-info-ink: #242338;
-    --room-info-muted: #77768b;
-    --room-info-border: #eceaf2;
+    --room-info-primary: #8a5f8a;
+    --room-info-primary-soft: #f9f3f9;
+    --room-info-ink: #382338;
+    --room-info-muted: #8b768b;
+    --room-info-border: #f2eaf2;
     --room-info-surface: #ffffff;
     color: var(--room-info-ink);
     display: flex;
@@ -40,7 +40,7 @@
 }
 
 .room-info-breadcrumb-arrow {
-    color: #aaa7b8;
+    color: #b8a7b8;
     font-size: 18px;
     line-height: 1;
 }
@@ -88,7 +88,7 @@
     gap: 8px;
     min-height: 42px;
     padding: 0 15px;
-    border: 1px solid #ded6ff;
+    border: 1px solid #f1e4f1;
     border-radius: 10px;
     background: var(--room-info-primary-soft);
     color: var(--room-info-primary);
@@ -101,8 +101,8 @@
 
 .room-info-report-btn:hover,
 .room-info-whatsapp-btn:hover {
-    background: #e8e1ff;
-    border-color: #c9bcff;
+    background: #f5ebf5;
+    border-color: #e8d3e8;
     transform: translateY(-1px);
 }
 
@@ -115,7 +115,7 @@
     border: 1px solid var(--room-info-border);
     border-radius: 12px;
     background: var(--room-info-surface);
-    box-shadow: 0 4px 14px rgba(34, 27, 67, .035);
+    box-shadow: 0 4px 14px rgba(57, 37, 57, .035);
 }
 
 .room-info-room-icon,
@@ -208,7 +208,7 @@
     border: 1px solid var(--room-info-border);
     border-radius: 15px;
     background: var(--room-info-surface);
-    box-shadow: 0 5px 18px rgba(34, 27, 67, .035);
+    box-shadow: 0 5px 18px rgba(57, 37, 57, .035);
 }
 
 .room-info-section-heading,
@@ -261,15 +261,15 @@
     flex-direction: column;
     min-width: 0;
     padding: 15px;
-    border: 1px solid #eeecf4;
+    border: 1px solid #f4ecf4;
     border-radius: 12px;
     background: #fff;
     transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
 }
 
 .room-info-facility-card:hover {
-    border-color: #dcd3ff;
-    box-shadow: 0 7px 18px rgba(66, 48, 130, .07);
+    border-color: #f0e2f0;
+    box-shadow: 0 7px 18px rgba(109, 69, 109, .07);
     transform: translateY(-2px);
 }
 
@@ -314,8 +314,8 @@
 }
 
 .room-info-condition-unknown {
-    background: #f1f0f5;
-    color: #777487;
+    background: #f5f0f5;
+    color: #877487;
 }
 
 .room-info-facility-name-row {
@@ -335,8 +335,8 @@
     flex: 0 0 auto;
     padding: 4px 7px;
     border-radius: 7px;
-    background: #f6f4fb;
-    color: #625d78;
+    background: #faf5fa;
+    color: #785d78;
     font-size: 9px;
     font-weight: 700;
 }
@@ -352,13 +352,13 @@
     justify-content: flex-start;
     margin-top: auto;
     padding-top: 10px;
-    border-top: 1px solid #f0eef5;
-    color: #8b8999;
+    border-top: 1px solid #f5eef5;
+    color: #998999;
     font-size: 9px;
 }
 
 .room-info-facility-footer code {
-    color: #625b7c;
+    color: #7c5b7c;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 9px;
 }
@@ -370,8 +370,8 @@
     margin-top: 16px;
     padding: 11px 13px;
     border-radius: 9px;
-    background: #f7f5ff;
-    color: #6f6888;
+    background: #fcf8fc;
+    color: #886888;
     font-size: 10px;
     line-height: 1.6;
 }
@@ -387,7 +387,7 @@
 }
 
 .room-info-inventory-note strong {
-    color: #4b4564;
+    color: #644564;
 }
 
 .room-info-history-section {
@@ -405,9 +405,9 @@
     flex-wrap: wrap;
     gap: 6px;
     padding: 4px;
-    border: 1px solid #eeecf4;
+    border: 1px solid #f4ecf4;
     border-radius: 10px;
-    background: #faf9fc;
+    background: #fcf9fc;
 }
 
 .room-info-service-filters button {
@@ -419,7 +419,7 @@
     border: 0;
     border-radius: 7px;
     background: transparent;
-    color: #777487;
+    color: #877487;
     font-family: inherit;
     font-size: 10px;
     font-weight: 650;
@@ -435,15 +435,15 @@
     height: 18px;
     padding: 0 5px;
     border-radius: 999px;
-    background: #efedf4;
-    color: #6f6a80;
+    background: #f4edf4;
+    color: #806a80;
     font-size: 9px;
 }
 
 .room-info-service-filters button.active {
     background: #fff;
     color: var(--room-info-primary);
-    box-shadow: 0 2px 7px rgba(38, 30, 71, .08);
+    box-shadow: 0 2px 7px rgba(62, 39, 62, .08);
 }
 
 .room-info-service-filters button.active span {
@@ -454,7 +454,7 @@
 .room-info-table-wrapper {
     width: 100%;
     overflow-x: auto;
-    border: 1px solid #eeecf3;
+    border: 1px solid #f3ecf3;
     border-radius: 10px;
 }
 
@@ -468,9 +468,9 @@
 
 .room-info-table thead th {
     padding: 12px 13px;
-    border-bottom: 1px solid #eae8f0;
-    background: #f8f7fb;
-    color: #777487;
+    border-bottom: 1px solid #f0e8f0;
+    background: #fbf7fb;
+    color: #877487;
     font-size: 9px;
     font-weight: 800;
     letter-spacing: .45px;
@@ -479,8 +479,8 @@
 
 .room-info-table tbody td {
     padding: 13px;
-    border-bottom: 1px solid #f0eef4;
-    color: #555268;
+    border-bottom: 1px solid #f4eef4;
+    color: #685268;
     font-size: 10px;
     line-height: 1.55;
     vertical-align: middle;
@@ -491,13 +491,13 @@
 }
 
 .room-info-table tbody tr:hover {
-    background: #fcfbff;
+    background: #fefcfe;
 }
 
 .room-info-service-date,
 .room-info-service-name,
 .room-info-service-cost {
-    color: #37344b;
+    color: #4b344b;
     font-size: 10px;
     font-weight: 750;
 }
@@ -512,11 +512,11 @@
     min-width: 145px;
     max-width: 260px;
     overflow-wrap: anywhere;
-    color: #6f6d80;
+    color: #806d80;
 }
 
 .room-info-service-cost {
-    color: #827c97;
+    color: #977c97;
     white-space: nowrap;
 }
 
@@ -542,8 +542,8 @@
 }
 
 .room-info-service-status.unknown {
-    background: #f1f0f5;
-    color: #777487;
+    background: #f5f0f5;
+    color: #877487;
 }
 
 .room-info-table-footer {
@@ -552,7 +552,7 @@
     justify-content: space-between;
     gap: 12px;
     margin-top: 12px;
-    color: #858295;
+    color: #958295;
     font-size: 10px;
     line-height: 1.5;
 }
@@ -566,7 +566,7 @@
 .room-info-table-footer>div:first-child svg {
     flex: 0 0 auto;
     margin-top: 1px;
-    color: #8f87b1;
+    color: #b187b1;
 }
 
 .room-info-pagination {
@@ -583,15 +583,15 @@
     justify-content: center;
     width: 28px;
     height: 28px;
-    border: 1px solid #e7e4ef;
+    border: 1px solid #efe4ef;
     border-radius: 7px;
     background: #fff;
-    color: #625d78;
+    color: #785d78;
     cursor: pointer;
 }
 
 .room-info-pagination button:hover:not(:disabled) {
-    border-color: #cfc5ff;
+    border-color: #ebd9eb;
     background: var(--room-info-primary-soft);
     color: var(--room-info-primary);
 }
@@ -609,19 +609,19 @@
     gap: 9px;
     min-height: 150px;
     padding: 25px 18px;
-    border: 1px dashed #e4e0ed;
+    border: 1px dashed #ede0ed;
     border-radius: 11px;
-    background: #fcfbfe;
-    color: #8e899f;
+    background: #fdfcfd;
+    color: #9f899f;
     text-align: center;
 }
 
 .room-info-empty-list>svg {
-    color: #a39abf;
+    color: #bf9abf;
 }
 
 .room-info-empty-list strong {
-    color: #4b475e;
+    color: #5e475e;
     font-size: 12px;
     font-weight: 750;
 }
@@ -629,7 +629,7 @@
 .room-info-empty-list p {
     max-width: 440px;
     margin: 0;
-    color: #858195;
+    color: #958195;
     font-size: 10px;
     line-height: 1.6;
 }
@@ -641,9 +641,9 @@
     gap: 15px;
     overflow: hidden;
     padding: 17px 19px;
-    border: 1px solid #e5defe;
+    border: 1px solid #f3e9f3;
     border-radius: 13px;
-    background: linear-gradient(105deg, #f7f4ff 0%, #fbfaff 70%, #fff 100%);
+    background: linear-gradient(105deg, #fbf8fb 0%, #fdfcfd 70%, #fff 100%);
 }
 
 .room-info-policy-mark {
@@ -662,20 +662,20 @@
 
 .room-info-policy-content h3 {
     margin: 0;
-    color: #443b68;
+    color: #634063;
     font-size: 12px;
     font-weight: 800;
 }
 
 .room-info-policy-content p {
     margin: 6px 0 4px;
-    color: #68627d;
+    color: #7d627d;
     font-size: 10px;
     line-height: 1.55;
 }
 
 .room-info-policy-content>span {
-    color: #858096;
+    color: #968096;
     font-size: 9px;
     line-height: 1.5;
 }
@@ -686,7 +686,7 @@
 
 .room-info-page button:focus-visible,
 .room-info-page a:focus-visible {
-    outline: 3px solid rgba(109, 74, 255, .24);
+    outline: 3px solid rgba(138, 95, 138, .24);
     outline-offset: 2px;
 }
 
@@ -768,5 +768,16 @@
     .room-info-policy-card .room-info-whatsapp-btn {
         width: 100%;
         margin-left: 19px;
+    }
+}
+/* Jarak breadcrumb ke heading disamakan dengan halaman Portal Penghuni lain (10px):
+   gap flex column .room-info-page dikompensasi agar total jarak = margin breadcrumb. */
+.room-info-page > .page-breadcrumb {
+    margin-bottom: calc(10px - 22px);
+}
+
+@media (max-width: 700px) {
+    .room-info-page > .page-breadcrumb {
+        margin-bottom: calc(10px - 15px);
     }
 }

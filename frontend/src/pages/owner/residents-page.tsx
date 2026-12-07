@@ -1,3 +1,4 @@
+import PageBreadcrumb from '../../components/common/page-breadcrumb'
 import { useEffect, useMemo, useState } from 'react'
 import OwnerLayout from '../../layouts/owner-layout'
 import { getBranchesApi } from '../../services/branches'
@@ -540,11 +541,7 @@ function ResidentsPage() {
     return (
         <OwnerLayout>
             <div className="residents-page">
-                <div className="dashboard-breadcrumb">
-                    Beranda <span>›</span>
-                    <span>Operasional</span> <span>›</span>
-                    <strong>Data Penghuni</strong>
-                </div>
+                <PageBreadcrumb items={['Operasional', 'Data Penghuni']} />
 
                 <div className="residents-page-header">
                     <div>

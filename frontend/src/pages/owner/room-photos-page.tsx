@@ -1,3 +1,4 @@
+import PageBreadcrumb from '../../components/common/page-breadcrumb'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, DragEvent } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
@@ -502,12 +503,7 @@ function RoomPhotosPage() {
     return (
         <OwnerLayout>
             <div className="room-photos-page">
-                <div className="dashboard-breadcrumb">
-                    Beranda <span>›</span>
-                    <Link to="/owner/branches">Cabang &amp; Kamar</Link>
-                    <span>›</span>
-                    <strong>Kelola Foto Kamar</strong>
-                </div>
+                <PageBreadcrumb items={['Operasional', { label: 'Cabang & Kamar', to: '/owner/branches' }, 'Kelola Foto Kamar']} />
 
                 <div className="room-photos-heading">
                     <div>

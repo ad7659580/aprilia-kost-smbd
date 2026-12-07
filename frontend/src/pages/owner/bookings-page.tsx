@@ -1,3 +1,4 @@
+import PageBreadcrumb from '../../components/common/page-breadcrumb'
 import { useEffect, useMemo, useState } from 'react'
 import OwnerLayout from '../../layouts/owner-layout'
 import { getBranchesApi } from '../../services/branches'
@@ -727,11 +728,7 @@ function BookingsPage() {
         <OwnerLayout>
             <div className="bookings-page">
                 <div className="bookings-page-header">
-                    <div className="dashboard-breadcrumb">
-                        Beranda <span>›</span>
-                        <span>Operasional</span> <span>›</span>
-                        <strong>Booking &amp; DP</strong>
-                    </div>
+                    <PageBreadcrumb items={['Operasional', 'Booking & DP']} />
 
                     <div className="dashboard-heading">
                         <div>

@@ -1,4 +1,5 @@
 
+import PageBreadcrumb from '../../components/common/page-breadcrumb'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -336,9 +337,7 @@ function DashboardPage() {
         <OwnerLayout>
             <div className="dashboard-page">
 
-                <div className="dashboard-breadcrumb">
-                    Beranda <span>›</span> <strong>Dashboard</strong>
-                </div>
+                <PageBreadcrumb items={['Operasional', 'Dashboard']} />
 
                 <div className="dashboard-heading">
                     <div>

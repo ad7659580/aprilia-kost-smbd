@@ -1,3 +1,4 @@
+import PageBreadcrumb from '../../components/common/page-breadcrumb'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -229,15 +230,11 @@ function RoomInfoPage() {
     return (
         <ResidentLayout>
             <div className="room-info-page">
-                <div className="room-info-breadcrumb">
-                    <Link to="/resident/portal">Portal Penghuni</Link>
-                    <span className="room-info-breadcrumb-arrow">›</span>
-                    <strong>Fasilitas & Servis</strong>
-                </div>
+                <PageBreadcrumb items={[{ label: 'Portal Penghuni', to: '/resident/portal' }, 'Fasilitas & Servis']} />
 
                 <div className="room-info-top">
                     <div className="room-info-title">
-                        <h1>Fasilitas & Servis</h1>
+                        <h1 className="page-title-standard">Fasilitas & Servis</h1>
                         <p>
                             Lihat fasilitas kamar Anda dan pantau riwayat
                             perawatannya.
@@ -245,14 +242,6 @@ function RoomInfoPage() {
                     </div>
 
                     <div className="room-info-top-actions">
-                        <Link
-                            to="/resident/complaints"
-                            className="room-info-report-btn"
-                        >
-                            <Wrench size={15} />
-                            Lapor Kerusakan
-                        </Link>
-
                         <div className="room-info-room-card">
                             <div className="room-info-room-icon">
                                 <House size={20} />
@@ -552,7 +541,7 @@ function RoomInfoPage() {
                         </span>
                     </div>
                     <Link
-                        to="/resident/complaints"
+                        to="/resident/complaints?lapor=1"
                         className="room-info-whatsapp-btn"
                     >
                         <Wrench size={17} />

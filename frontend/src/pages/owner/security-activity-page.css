@@ -1,8 +1,7 @@
 .security-activity-page {
     width: 100%;
-    max-width: 1440px;
-    margin: 0 auto;
-    padding-bottom: 36px;
+    margin: 0;
+    padding-bottom: 24px;
     color: #282333;
 }
 
@@ -11,7 +10,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 18px;
-    margin: 18px 0 24px;
+    margin: 0 0 24px;
 }
 
 .security-eyebrow {
@@ -19,7 +18,7 @@
     align-items: center;
     gap: 7px;
     color: #805080;
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 800;
     letter-spacing: .09em;
 }
@@ -35,7 +34,7 @@
 .security-panel-heading p {
     margin: 0;
     color: #777181;
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.6;
 }
 
@@ -62,7 +61,7 @@
     border-radius: 10px;
     background: #f2faf4;
     color: #28633a;
-    font-size: 13px;
+    font-size: 14px;
 }
 
 .security-feedback {
@@ -105,7 +104,7 @@
     background: transparent;
     color: #6d6676;
     font: inherit;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 700;
     cursor: pointer;
 }
@@ -148,7 +147,7 @@
     border: 1px solid transparent;
     border-radius: 8px;
     font: inherit;
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 700;
     white-space: nowrap;
     cursor: pointer;
@@ -186,7 +185,7 @@
     flex-direction: column;
     gap: 6px;
     color: #5f5868;
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 700;
 }
 
@@ -202,7 +201,7 @@
     background: #fff;
     color: #342d3c;
     font: inherit;
-    font-size: 12px;
+    font-size: 14px;
 }
 
 .security-filter-grid input:focus,
@@ -237,7 +236,7 @@
     gap: 12px;
     margin: 0 0 10px;
     color: #8a8290;
-    font-size: 11px;
+    font-size: 13px;
 }
 
 .security-table-wrap {
@@ -258,7 +257,7 @@
     padding: 12px 13px;
     background: #faf8fb;
     color: #777080;
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 800;
     letter-spacing: .045em;
     white-space: nowrap;
@@ -268,7 +267,7 @@
     padding: 13px;
     border-top: 1px solid #f0edf1;
     color: #4c4554;
-    font-size: 12px;
+    font-size: 14px;
     vertical-align: middle;
 }
 
@@ -276,7 +275,7 @@
     display: block;
     max-width: 210px;
     color: #342d3c;
-    font-size: 12px;
+    font-size: 14px;
     overflow-wrap: anywhere;
 }
 
@@ -284,14 +283,14 @@
     display: block;
     margin-top: 4px;
     color: #918998;
-    font-size: 10px;
+    font-size: 12px;
     overflow-wrap: anywhere;
 }
 
 .security-table .security-date-cell {
     min-width: 128px;
     white-space: nowrap;
-    font-size: 11px;
+    font-size: 13px;
 }
 
 .security-table .security-details-cell {
@@ -299,7 +298,7 @@
     max-width: 260px;
     overflow-wrap: anywhere;
     color: #777080;
-    font-size: 11px;
+    font-size: 13px;
 }
 
 .sessions-table {
@@ -311,7 +310,7 @@
     align-items: center;
     padding: 5px 8px;
     border-radius: 20px;
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 800;
     white-space: nowrap;
 }
@@ -349,7 +348,7 @@
     background: #fff7f6;
     color: #a23e38;
     font: inherit;
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 700;
     cursor: pointer;
     white-space: nowrap;
@@ -362,7 +361,7 @@
 
 .security-no-action {
     color: #8d8593;
-    font-size: 10px;
+    font-size: 12px;
     white-space: nowrap;
 }
 
@@ -379,11 +378,11 @@
 
 .security-empty strong {
     color: #5e5565;
-    font-size: 13px;
+    font-size: 14px;
 }
 
 .security-empty span {
-    font-size: 11px;
+    font-size: 13px;
 }
 
 .security-pagination {
@@ -393,7 +392,7 @@
     gap: 12px;
     padding-top: 14px;
     color: #817987;
-    font-size: 11px;
+    font-size: 13px;
 }
 
 .security-pagination-actions {
@@ -424,7 +423,7 @@
     gap: 8px;
     margin-top: 15px;
     color: #86704b;
-    font-size: 11px;
+    font-size: 13px;
     line-height: 1.5;
 }
 
@@ -491,7 +490,7 @@
     .security-tabs button {
         flex: 1;
         padding: 0 8px;
-        font-size: 12px;
+        font-size: 14px;
     }
 
     .security-table-meta {

@@ -1,4 +1,3 @@
-
 import { useEffect, useState, type ReactNode } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import {
@@ -23,6 +22,8 @@ import {
     LogOut,
     ChevronDown,
     Check,
+    Menu,
+    X,
 } from 'lucide-react'
 import logo from '../assets/aprilia-kost-logo.png'
 
@@ -38,12 +39,14 @@ import {
 } from '../services/branches'
 
 import { logoutUser } from '../services/auth'
-import { clearAccessToken, getAccessToken } from '../services/api'
+import { UNAUTHORIZED_EVENT, clearAccessToken, getAccessToken } from '../services/api'
 import { ROLE_LABEL } from '../constants/roles'
 
 interface OwnerLayoutProps {
     children: ReactNode
 }
+
+type BranchSelectorPlacement = 'sidebar' | 'topbar'
 
 const ACTIVE_BRANCH_KEY = 'aprilia_kost_active_branch'
 const ALL_BRANCHES = 'ALL'
@@ -85,47 +88,93 @@ const ownerMenus = [
 
 ]
 
+// Membersihkan seluruh data autentikasi Super Admin / Admin di browser.
+function clearOwnerAuth() {
+    clearAccessToken()
+    clearOwnerSession()
+}
+
+function isOwnerAuthenticated(): boolean {
+    return (
+        getOwnerSession() !== null &&
+        !isOwnerLoggedOut() &&
+        getAccessToken() !== null
+    )
+}
+
 function OwnerLayout({ children }: OwnerLayoutProps) {
     const navigate = useNavigate()
     const ownerSession = getOwnerSession()
-    const loggedOut = isOwnerLoggedOut()
-    const accessToken = getAccessToken()
-    const isAuthenticated = ownerSession !== null && !loggedOut && accessToken !== null
+    const isAuthenticated = isOwnerAuthenticated()
     const isSuperAdmin = ownerSession?.role === 'super_admin'
+    const roleLabel = isSuperAdmin ? ROLE_LABEL.super_admin : ROLE_LABEL.owner
     const [branches, setBranches] = useState<BranchApi[]>([])
-    const [branchesLoaded, setBranchesLoaded] = useState(false)
+    const [loggingOut, setLoggingOut] = useState(false)
+    const [mobileNavOpen, setMobileNavOpen] = useState(false)
 
 
     const [activeBranch, setActiveBranch] = useState(() => {
         return localStorage.getItem(ACTIVE_BRANCH_KEY) || ALL_BRANCHES
     })
 
-    const [branchDropdownOpen, setBranchDropdownOpen] = useState(false)
+    const [branchDropdownOpen, setBranchDropdownOpen] =
+        useState<BranchSelectorPlacement | null>(null)
 
     useEffect(() => {
         if (!isAuthenticated) {
             navigate('/login', { replace: true })
         }
     }, [isAuthenticated, navigate])
+
+    // Halaman yang dipulihkan dari cache Back/Forward browser setelah logout
+    // tidak boleh tetap tampil: periksa ulang sesi dan arahkan ke login.
     useEffect(() => {
-        const validBranch = branches.some(
-            (branch) => branch.BranchCode === activeBranch,
-        )
-
-        if (activeBranch !== ALL_BRANCHES && !validBranch) {
-            setActiveBranch(ALL_BRANCHES)
-            localStorage.setItem(ACTIVE_BRANCH_KEY, ALL_BRANCHES)
+        const handlePageShow = () => {
+            if (!isOwnerAuthenticated()) {
+                window.location.replace('/login')
+            }
         }
 
-        if (
-            branchesLoaded &&
-            activeBranch !== ALL_BRANCHES &&
-            !validBranch
-        ) {
-            setActiveBranch(ALL_BRANCHES)
-            localStorage.setItem(ACTIVE_BRANCH_KEY, ALL_BRANCHES)
+        window.addEventListener('pageshow', handlePageShow)
+        window.addEventListener('popstate', handlePageShow)
+
+        return () => {
+            window.removeEventListener('pageshow', handlePageShow)
+            window.removeEventListener('popstate', handlePageShow)
         }
-    }, [branches, activeBranch])
+    }, [])
+
+    // Token ditolak server (dicabut/kedaluwarsa): akhiri sesi lokal dan ke login.
+    useEffect(() => {
+        const handleUnauthorized = () => {
+            clearOwnerAuth()
+            navigate('/login', { replace: true })
+        }
+
+        window.addEventListener(UNAUTHORIZED_EVENT, handleUnauthorized)
+
+        return () => {
+            window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized)
+        }
+    }, [navigate])
+
+    // Tutup menu mobile dengan tombol Escape.
+    useEffect(() => {
+        if (!mobileNavOpen) return
+
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setMobileNavOpen(false)
+            }
+        }
+
+        window.addEventListener('keydown', handleKeyDown)
+
+        return () => {
+            window.removeEventListener('keydown', handleKeyDown)
+        }
+    }, [mobileNavOpen])
+
     useEffect(() => {
         if (!isAuthenticated) return
 
@@ -135,7 +184,17 @@ function OwnerLayout({ children }: OwnerLayoutProps) {
             .then((data) => {
                 if (!cancelled) {
                     setBranches(data)
-                    setBranchesLoaded(true)
+
+                    // Kembalikan ke "Semua Cabang" bila cabang tersimpan sudah tidak ada.
+                    const storedBranch =
+                        localStorage.getItem(ACTIVE_BRANCH_KEY) || ALL_BRANCHES
+                    if (
+                        storedBranch !== ALL_BRANCHES &&
+                        !data.some((branch) => branch.BranchCode === storedBranch)
+                    ) {
+                        setActiveBranch(ALL_BRANCHES)
+                        localStorage.setItem(ACTIVE_BRANCH_KEY, ALL_BRANCHES)
+                    }
                 }
             })
             .catch((error) => {
@@ -154,7 +213,7 @@ function OwnerLayout({ children }: OwnerLayoutProps) {
     const selectBranch = (branchCode: string) => {
         setActiveBranch(branchCode)
         localStorage.setItem(ACTIVE_BRANCH_KEY, branchCode)
-        setBranchDropdownOpen(false)
+        setBranchDropdownOpen(null)
 
         window.dispatchEvent(
             new CustomEvent('aprilia-kost-branch-change', {
@@ -163,92 +222,131 @@ function OwnerLayout({ children }: OwnerLayoutProps) {
         )
     }
 
-    const toggleBranchDropdown = () => {
-        setBranchDropdownOpen((previous) => !previous)
+    const toggleBranchDropdown = (placement: BranchSelectorPlacement) => {
+        setBranchDropdownOpen((previous) =>
+            previous === placement ? null : placement,
+        )
     }
 
-    const handleLogout = async () => {
-        try {
-            await logoutUser()
-        } catch (error) {
-            console.error('Logout pemilik di server gagal:', error)
-        } finally {
-            clearAccessToken()
-            clearOwnerSession()
-            navigate('/login', { replace: true })
+    const handleLogout = () => {
+        if (loggingOut) return
+        setLoggingOut(true)
+
+        // Simpan token untuk mencabut sesi di server, lalu bersihkan sesi lokal
+        // lebih dulu supaya logout tetap berhasil walau server lambat/gagal.
+        const token = getAccessToken()
+        clearOwnerAuth()
+        setMobileNavOpen(false)
+
+        if (token) {
+            logoutUser(token).catch((error) => {
+                console.error('Logout di server gagal:', error)
+            })
         }
+
+        navigate('/login', { replace: true })
     }
 
-    if (!isAuthenticated) {
-        return null
-    }
-    return (
-        <div className="owner-layout">
-            <aside className="owner-sidebar">
-                <div className="owner-sidebar-logo">
-                    <img src={logo} alt="Aprilia Kost" />
-                </div>
+    const renderBranchSelector = (placement: BranchSelectorPlacement) => {
+        const isOpen = branchDropdownOpen === placement
 
-                <div className="owner-branch">
-                    <label>Cabang Aktif</label>
+        return (
+            <div style={{ position: 'relative' }}>
+                <button
+                    type="button"
+                    className="branch-selector"
+                    onClick={() => toggleBranchDropdown(placement)}
+                    aria-expanded={isOpen}
+                    aria-haspopup="listbox"
+                >
+                    <span>
+                        {selectedBranch?.Name || 'Semua Cabang'}
+                    </span>
 
-                    <div style={{ position: 'relative' }}>
-                        <button
-                            type="button"
-                            className="branch-selector"
-                            onClick={toggleBranchDropdown}
-                            aria-expanded={branchDropdownOpen}
-                            aria-haspopup="listbox"
+                    <ChevronDown
+                        size={16}
+                        style={{
+                            transform: isOpen
+                                ? 'rotate(180deg)'
+                                : 'rotate(0deg)',
+                            transition: 'transform 0.2s ease',
+                        }}
+                    />
+                </button>
+
+                {isOpen && (
+                    <>
+                        <div
+                            onClick={() => setBranchDropdownOpen(null)}
+                            style={{
+                                position: 'fixed',
+                                inset: 0,
+                                zIndex: 99,
+                            }}
+                        />
+
+                        <div
+                            role="listbox"
+                            aria-label="Pilih cabang"
+                            style={{
+                                position: 'absolute',
+                                top: 'calc(100% + 8px)',
+                                left: 0,
+                                right: 0,
+                                zIndex: 100,
+                                background: '#FFFFFF',
+                                border: '1px solid #E8D9E8',
+                                borderRadius: '10px',
+                                padding: '6px',
+                                boxShadow: '0 8px 24px rgba(80, 45, 80, 0.12)',
+                                maxHeight: '240px',
+                                overflowY: 'auto',
+                            }}
                         >
-                            <span>
-                                {selectedBranch?.Name || 'Semua Cabang'}
-                            </span>
-
-                            <ChevronDown
-                                size={16}
+                            <button
+                                type="button"
+                                role="option"
+                                aria-selected={activeBranch === ALL_BRANCHES}
+                                onClick={() => selectBranch(ALL_BRANCHES)}
                                 style={{
-                                    transform: branchDropdownOpen
-                                        ? 'rotate(180deg)'
-                                        : 'rotate(0deg)',
-                                    transition: 'transform 0.2s ease',
+                                    width: '100%',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'space-between',
+                                    padding: '10px',
+                                    border: 'none',
+                                    borderRadius: '7px',
+                                    background: activeBranch === ALL_BRANCHES
+                                        ? '#F3EAF3'
+                                        : 'transparent',
+                                    color: '#8A5F8A',
+                                    fontSize: '13px',
+                                    fontWeight: activeBranch === ALL_BRANCHES
+                                        ? 600
+                                        : 400,
+                                    cursor: 'pointer',
+                                    textAlign: 'left',
                                 }}
-                            />
-                        </button>
+                            >
+                                Semua Cabang
+                                {activeBranch === ALL_BRANCHES && (
+                                    <Check size={16} />
+                                )}
+                            </button>
 
-                        {branchDropdownOpen && (
-                            <>
-                                <div
-                                    onClick={() => setBranchDropdownOpen(false)}
-                                    style={{
-                                        position: 'fixed',
-                                        inset: 0,
-                                        zIndex: 99,
-                                    }}
-                                />
+                            {branches.map((branch) => {
+                                const isSelected =
+                                    activeBranch === branch.BranchCode
 
-                                <div
-                                    role="listbox"
-                                    aria-label="Pilih cabang"
-                                    style={{
-                                        position: 'absolute',
-                                        top: 'calc(100% + 8px)',
-                                        left: 0,
-                                        right: 0,
-                                        zIndex: 100,
-                                        background: '#FFFFFF',
-                                        border: '1px solid #E8D9E8',
-                                        borderRadius: '10px',
-                                        padding: '6px',
-                                        boxShadow: '0 8px 24px rgba(80, 45, 80, 0.12)',
-                                        maxHeight: '240px',
-                                        overflowY: 'auto',
-                                    }}
-                                >
+                                return (
                                     <button
+                                        key={branch.BranchCode}
                                         type="button"
                                         role="option"
-                                        aria-selected={activeBranch === ALL_BRANCHES}
-                                        onClick={() => selectBranch(ALL_BRANCHES)}
+                                        aria-selected={isSelected}
+                                        onClick={() =>
+                                            selectBranch(branch.BranchCode)
+                                        }
                                         style={{
                                             width: '100%',
                                             display: 'flex',
@@ -257,78 +355,73 @@ function OwnerLayout({ children }: OwnerLayoutProps) {
                                             padding: '10px',
                                             border: 'none',
                                             borderRadius: '7px',
-                                            background: activeBranch === ALL_BRANCHES
+                                            background: isSelected
                                                 ? '#F3EAF3'
                                                 : 'transparent',
                                             color: '#8A5F8A',
                                             fontSize: '13px',
-                                            fontWeight: activeBranch === ALL_BRANCHES
-                                                ? 600
-                                                : 400,
+                                            fontWeight: isSelected ? 600 : 400,
                                             cursor: 'pointer',
                                             textAlign: 'left',
                                         }}
                                     >
-                                        Semua Cabang
-                                        {activeBranch === ALL_BRANCHES && (
-                                            <Check size={16} />
-                                        )}
+                                        <span>{branch.Name}</span>
+                                        {isSelected && <Check size={16} />}
                                     </button>
+                                )
+                            })}
 
-                                    {branches.map((branch) => {
-                                        const isSelected =
-                                            activeBranch === branch.BranchCode
+                            {branches.length === 0 && (
+                                <p
+                                    style={{
+                                        padding: '10px',
+                                        margin: 0,
+                                        color: '#999',
+                                        fontSize: '12px',
+                                        textAlign: 'center',
+                                    }}
+                                >
+                                    Belum ada cabang
+                                </p>
+                            )}
+                        </div>
+                    </>
+                )}
+            </div>
+        )
+    }
 
-                                        return (
-                                            <button
-                                                key={branch.BranchCode}
-                                                type="button"
-                                                role="option"
-                                                aria-selected={isSelected}
-                                                onClick={() =>
-                                                    selectBranch(branch.BranchCode)
-                                                }
-                                                style={{
-                                                    width: '100%',
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    justifyContent: 'space-between',
-                                                    padding: '10px',
-                                                    border: 'none',
-                                                    borderRadius: '7px',
-                                                    background: isSelected
-                                                        ? '#F3EAF3'
-                                                        : 'transparent',
-                                                    color: '#8A5F8A',
-                                                    fontSize: '13px',
-                                                    fontWeight: isSelected ? 600 : 400,
-                                                    cursor: 'pointer',
-                                                    textAlign: 'left',
-                                                }}
-                                            >
-                                                <span>{branch.Name}</span>
-                                                {isSelected && <Check size={16} />}
-                                            </button>
-                                        )
-                                    })}
+    if (!isAuthenticated) {
+        return null
+    }
+    return (
+        <div className={mobileNavOpen ? 'owner-layout mobile-nav-open' : 'owner-layout'}>
+            {mobileNavOpen && (
+                <div
+                    className="owner-mobile-backdrop"
+                    onClick={() => setMobileNavOpen(false)}
+                    aria-hidden="true"
+                />
+            )}
 
-                                    {branches.length === 0 && (
-                                        <p
-                                            style={{
-                                                padding: '10px',
-                                                margin: 0,
-                                                color: '#999',
-                                                fontSize: '12px',
-                                                textAlign: 'center',
-                                            }}
-                                        >
-                                            Belum ada cabang
-                                        </p>
-                                    )}
-                                </div>
-                            </>
-                        )}
-                    </div>
+            <aside className="owner-sidebar" id="owner-sidebar-navigation">
+                <div className="owner-sidebar-logo">
+                    <img src={logo} alt="Aprilia Kost" />
+
+                    <button
+                        type="button"
+                        className="owner-mobile-close"
+                        onClick={() => setMobileNavOpen(false)}
+                        aria-label="Tutup menu navigasi"
+                    >
+                        <X size={20} />
+                    </button>
+                </div>
+
+                <div className="owner-branch">
+                    <label>Cabang Aktif</label>
+
+                    {renderBranchSelector('sidebar')}
                 </div>
 
                 <nav className="owner-navigation">
@@ -345,6 +438,7 @@ function OwnerLayout({ children }: OwnerLayoutProps) {
                                     <NavLink
                                         key={item.path}
                                         to={item.path}
+                                        onClick={() => setMobileNavOpen(false)}
                                         className={({ isActive }) =>
                                             isActive
                                                 ? 'owner-menu-item active'
@@ -367,13 +461,14 @@ function OwnerLayout({ children }: OwnerLayoutProps) {
 
                     <div className="owner-profile-info">
                         <strong>{ownerSession?.username ?? '-'}</strong>
-                        <span>{isSuperAdmin ? ROLE_LABEL.super_admin : ROLE_LABEL.owner}</span>
+                        <span>{roleLabel}</span>
                     </div>
 
                     <button
                         type="button"
                         className="owner-logout"
                         onClick={handleLogout}
+                        disabled={loggingOut}
                         title="Keluar"
                         aria-label="Keluar"
                     >
@@ -384,17 +479,55 @@ function OwnerLayout({ children }: OwnerLayoutProps) {
 
             <div className="owner-main">
                 <header className="owner-topbar">
-                    <div className="owner-topbar-right">
-                        <div className="owner-topbar-profile">
-                            <div>
-                                <strong>Hi, {ownerSession?.username ?? '-'}</strong>
-                                <span>{isSuperAdmin ? ROLE_LABEL.super_admin : ROLE_LABEL.owner}</span>
-                            </div>
+                    <div className="owner-topbar-row">
+                        <div className="owner-topbar-left">
+                            <button
+                                type="button"
+                                className="owner-hamburger"
+                                onClick={() => setMobileNavOpen((previous) => !previous)}
+                                aria-label={mobileNavOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
+                                aria-expanded={mobileNavOpen}
+                                aria-controls="owner-sidebar-navigation"
+                            >
+                                {mobileNavOpen ? <X size={22} /> : <Menu size={22} />}
+                            </button>
 
-                            <div className="owner-avatar">
-                                <UserRound size={19} />
+                            <img
+                                src={logo}
+                                alt="Aprilia Kost"
+                                className="owner-topbar-logo"
+                            />
+                        </div>
+
+                        <div className="owner-topbar-right">
+                            <div className="owner-topbar-profile">
+                                <span className="owner-role-badge">{roleLabel}</span>
+
+                                <div className="owner-avatar">
+                                    <UserRound size={19} />
+                                </div>
+
+                                <div className="owner-topbar-name">
+                                    <strong>Hi, {ownerSession?.username ?? '-'}</strong>
+                                </div>
+
+                                <button
+                                    type="button"
+                                    className="owner-topbar-logout"
+                                    onClick={handleLogout}
+                                    disabled={loggingOut}
+                                    title="Keluar"
+                                    aria-label="Keluar"
+                                >
+                                    <LogOut size={18} />
+                                </button>
                             </div>
                         </div>
+                    </div>
+
+                    <div className="owner-topbar-branch">
+                        <label>Cabang Aktif</label>
+                        {renderBranchSelector('topbar')}
                     </div>
                 </header>
 

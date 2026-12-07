@@ -20,6 +20,7 @@ export function createRegulationApi(payload: {
     regulationValue: string
     description?: string | null
     isActive?: boolean
+    effectiveAt?: string
 }): Promise<RegulationApi> {
     return apiRequest<RegulationApi>('/regulations', {
         method: 'POST',
@@ -30,6 +31,8 @@ export function createRegulationApi(payload: {
 export function updateRegulationApi(
     regulationId: string,
     payload: {
+        regulationKey?: string
+        effectiveAt?: string
         regulationValue?: string
         description?: string | null
         isActive?: boolean

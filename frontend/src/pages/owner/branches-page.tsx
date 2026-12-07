@@ -1,4 +1,5 @@
 
+import PageBreadcrumb from '../../components/common/page-breadcrumb'
 import { useEffect, useMemo, useState } from 'react'
 import { Building2, BedDouble } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -54,6 +55,45 @@ type PriceHistory = {
 const ACTIVE_BRANCH_KEY = 'aprilia_kost_active_branch'
 const ALL_BRANCHES = 'ALL'
 
+// Form edit ditampilkan sebagai modal agar user tidak perlu scroll ke atas.
+// Saat menambah data, form tetap tampil inline seperti sebelumnya.
+function EditModalShell({
+    active,
+    title,
+    onClose,
+    children,
+}: {
+    active: boolean
+    title: string
+    onClose: () => void
+    children: React.ReactNode
+}) {
+    useEffect(() => {
+        if (!active) return
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') onClose()
+        }
+        window.addEventListener('keydown', handleKeyDown)
+        return () => window.removeEventListener('keydown', handleKeyDown)
+    }, [active, onClose])
+
+    if (!active) return <>{children}</>
+
+    return (
+        <div className="crud-modal-backdrop" onClick={onClose}>
+            <div
+                className="branch-edit-modal"
+                role="dialog"
+                aria-modal="true"
+                aria-label={title}
+                onClick={(event) => event.stopPropagation()}
+            >
+                {children}
+            </div>
+        </div>
+    )
+}
+
 function BranchesPage() {
     // Hanya Super Admin (label OWNER) yang boleh menghapus data.
     const isSuperAdmin = getOwnerSession()?.role === 'super_admin'
@@ -63,6 +103,9 @@ function BranchesPage() {
     const [rooms, setRooms] = useState<Room[]>([])
 
     // Filter status kamar.
+    const [roomNoSearch, setRoomNoSearch] = useState('')
+    const [roomTypeFilter, setRoomTypeFilter] = useState('ALL')
+    const [isSavingForm, setIsSavingForm] = useState(false)
     const [roomStatusFilter, setRoomStatusFilter] = useState<
         'ALL' | Room['occupancy_status']
     >('ALL')
@@ -330,9 +373,46 @@ function BranchesPage() {
                 // tetapi tetap ditampilkan saat memfilter Perawatan.
                 (roomStatusFilter === 'PERAWATAN' && room.has_open_service)
 
-            return matchBranch && matchStatus
+            const keyword = roomNoSearch.trim().toLowerCase()
+            const matchRoomNo =
+                !keyword || room.room_no.toLowerCase().includes(keyword)
+
+            const matchType =
+                roomTypeFilter === 'ALL' || room.room_type === roomTypeFilter
+
+            return matchBranch && matchStatus && matchRoomNo && matchType
         })
-    }, [rooms, activeBranchCode, roomStatusFilter])
+    }, [rooms, activeBranchCode, roomStatusFilter, roomNoSearch, roomTypeFilter])
+
+    // Daftar tipe kamar diambil dari data kamar aktual (API).
+    const roomTypeOptions = useMemo(() => {
+        return Array.from(
+            new Set(
+                rooms
+                    .map((room) => room.room_type?.trim())
+                    .filter((type): type is string => Boolean(type)),
+            ),
+        ).sort((a, b) => a.localeCompare(b, 'id'))
+    }, [rooms])
+
+    const hasRoomSearchFilter =
+        roomNoSearch.trim() !== '' || roomTypeFilter !== 'ALL' || roomStatusFilter !== 'ALL'
+
+    // Menandai proses simpan agar tombol Simpan menampilkan loading.
+    const withSaving =
+        (handler: (e: React.FormEvent<HTMLFormElement>) => Promise<void>) =>
+        async (e: React.FormEvent<HTMLFormElement>) => {
+            if (isSavingForm) {
+                e.preventDefault()
+                return
+            }
+            setIsSavingForm(true)
+            try {
+                await handler(e)
+            } finally {
+                setIsSavingForm(false)
+            }
+        }
 
     async function handleViewBranchDetail(branch: Branch) {
         if (!branch.branch_id) {
@@ -753,9 +833,7 @@ function BranchesPage() {
     return (
         <OwnerLayout>
             <div className="branches-page">
-                <div className="dashboard-breadcrumb">
-                    Beranda <span>›</span> <strong>Cabang &amp; Kamar</strong>
-                </div>
+                <PageBreadcrumb items={['Operasional', 'Cabang & Kamar']} />
 
                 <div className="dashboard-heading">
                     <div>
@@ -798,9 +876,14 @@ function BranchesPage() {
                     {activeTab === 'branches' ? (
                         <div className="branch-section">
                             {showBranchForm && (
+                                <EditModalShell
+                                    active={Boolean(editingBranchCode)}
+                                    title="Edit Data Cabang"
+                                    onClose={handleCancelBranchForm}
+                                >
                                 <form
                                     className="branch-form-wrapper"
-                                    onSubmit={handleSubmitBranch}
+                                    onSubmit={withSaving(handleSubmitBranch)}
                                 >
                                     <div className="branch-form-heading">
                                         <h3>
@@ -896,13 +979,17 @@ function BranchesPage() {
                                         <button
                                             type="submit"
                                             className="branch-save-button"
+                                            disabled={isSavingForm}
                                         >
-                                            {editingBranchCode
+                                            {isSavingForm
+                                                ? 'Menyimpan...'
+                                                : editingBranchCode
                                                 ? 'Simpan Perubahan'
                                                 : 'Simpan Cabang'}
                                         </button>
                                     </div>
                                 </form>
+                                </EditModalShell>
                             )}
 
                             <div className="branch-section-heading">
@@ -1010,6 +1097,38 @@ function BranchesPage() {
                                         flexWrap: 'wrap',
                                     }}
                                 >
+                                    <input
+                                        type="search"
+                                        aria-label="Cari nomor kamar"
+                                        placeholder="Cari nomor kamar"
+                                        value={roomNoSearch}
+                                        onChange={(event) => setRoomNoSearch(event.target.value)}
+                                        style={{
+                                            padding: '10px',
+                                            border: '1px solid #d1d5db',
+                                            borderRadius: '8px',
+                                            background: 'white',
+                                            minWidth: '160px',
+                                        }}
+                                    />
+
+                                    <select
+                                        aria-label="Filter tipe kamar"
+                                        value={roomTypeFilter}
+                                        onChange={(event) => setRoomTypeFilter(event.target.value)}
+                                        style={{
+                                            padding: '10px',
+                                            border: '1px solid #d1d5db',
+                                            borderRadius: '8px',
+                                            background: 'white',
+                                        }}
+                                    >
+                                        <option value="ALL">Semua Tipe</option>
+                                        {roomTypeOptions.map((type) => (
+                                            <option key={type} value={type}>{type}</option>
+                                        ))}
+                                    </select>
+
                                     <label
                                         htmlFor="room-status-filter"
                                         style={{ fontWeight: 600 }}
@@ -1049,9 +1168,14 @@ function BranchesPage() {
                             </div>
 
                             {showRoomForm && (
+                                <EditModalShell
+                                    active={Boolean(editingRoom)}
+                                    title="Edit Data Kamar"
+                                    onClose={handleCancelRoomForm}
+                                >
                                 <form
                                     className="branch-form-wrapper"
-                                    onSubmit={handleSubmitRoom}
+                                    onSubmit={withSaving(handleSubmitRoom)}
                                 >
                                     <div className="branch-form-heading">
                                         <h3>
@@ -1161,11 +1285,13 @@ function BranchesPage() {
                                         <button
                                             type="submit"
                                             className="branch-save-button"
+                                            disabled={isSavingForm}
                                         >
-                                            Simpan Kamar
+                                            {isSavingForm ? 'Menyimpan...' : editingRoom ? 'Simpan Perubahan' : 'Simpan Kamar'}
                                         </button>
                                     </div>
                                 </form>
+                                </EditModalShell>
                             )}
 
                             <div className="branch-table-wrapper">
@@ -1187,7 +1313,9 @@ function BranchesPage() {
                                         {filteredRooms.length === 0 ? (
                                             <tr>
                                                 <td colSpan={8} className="branch-empty">
-                                                    Belum ada data kamar untuk cabang ini.
+                                                    {hasRoomSearchFilter && rooms.length > 0
+                                                        ? 'Tidak ada kamar yang cocok dengan pencarian/filter.'
+                                                        : 'Belum ada data kamar untuk cabang ini.'}
                                                 </td>
                                             </tr>
                                         ) : (

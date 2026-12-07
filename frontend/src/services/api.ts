@@ -1,6 +1,7 @@
 
 const API_BASE_URL = '/api/v1'
 const ACCESS_TOKEN_KEY = 'aprilia_kost_access_token'
+export const UNAUTHORIZED_EVENT = 'aprilia-kost-unauthorized'
 
 export interface ApiResponse<T> {
     status: 'success'
@@ -114,6 +115,15 @@ export async function apiRequest<T>(
         .catch(() => null)
 
     if (!response.ok) {
+        // Sesi dicabut/kedaluwarsa: beri tahu layout agar mengarahkan ke login.
+        if (
+            response.status === 401 &&
+            token &&
+            !path.startsWith('/auth/')
+        ) {
+            window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT))
+        }
+
         throw new ApiError(
             response.status,
             getErrorMessage(payload),

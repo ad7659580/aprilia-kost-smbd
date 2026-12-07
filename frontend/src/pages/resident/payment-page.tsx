@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import ResidentLayout from '../../layouts/resident-layout'
+import PageBreadcrumb from '../../components/common/page-breadcrumb'
+import {
+    getResidentContactInfoApi,
+    type ResidentContactInfoApi,
+} from '../../services/resident-portal'
 import {
     getResidentPaymentInvoicesApi,
     type ResidentPaymentInvoiceApi,
@@ -41,6 +46,29 @@ function PaymentPage() {
     const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null)
     const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('TRANSFER')
     const [showCashInfo, setShowCashInfo] = useState(false)
+    const [contactInfo, setContactInfo] = useState<ResidentContactInfoApi | null>(null)
+    const [contactLoading, setContactLoading] = useState(true)
+    const [contactError, setContactError] = useState('')
+
+    // Rekening penerima berasal dari Pengaturan Sistem cabang (diisi Owner).
+    useEffect(() => {
+        let isActive = true
+
+        getResidentContactInfoApi()
+            .then((data) => {
+                if (isActive) setContactInfo(data)
+            })
+            .catch((error) => {
+                if (isActive) setContactError(getErrorMessage(error))
+            })
+            .finally(() => {
+                if (isActive) setContactLoading(false)
+            })
+
+        return () => {
+            isActive = false
+        }
+    }, [])
 
     const loadInvoices = useCallback(async () => {
         setIsLoading(true)
@@ -106,13 +134,11 @@ function PaymentPage() {
     return (
         <ResidentLayout>
             <main className="payment-page">
-                <div className="payment-breadcrumb">
-                    Portal Penghuni <span>›</span> Pembayaran Sewa
-                </div>
+                <PageBreadcrumb items={['Portal Penghuni', 'Pembayaran Sewa']} />
 
                 <div className="payment-heading">
                     <div>
-                        <h1>Pembayaran Sewa</h1>
+                        <h1 className="page-title-standard">Pembayaran Sewa</h1>
                         <p>
                             Pilih tagihan dan metode pembayaran untuk
                             menyelesaikan kewajiban sewa Anda.
@@ -309,6 +335,31 @@ function PaymentPage() {
                             </div>
                         </section>
 
+                        {paymentMethod === 'TRANSFER' && (
+                            <div className="payment-alert payment-bank-info" role="status">
+                                <strong>Rekening Penerima Transfer</strong>
+                                {contactLoading ? (
+                                    <p>Memuat informasi rekening...</p>
+                                ) : contactError ? (
+                                    <p>Informasi rekening belum dapat dimuat: {contactError}</p>
+                                ) : contactInfo?.bankAccount ? (
+                                    <>
+                                        <p className="payment-bank-account">{contactInfo.bankAccount}</p>
+                                        <p>
+                                            Transfer sesuai nominal tagihan ke rekening di atas
+                                            {contactInfo.branchName ? ` (cabang ${contactInfo.branchName})` : ''},
+                                            lalu unggah bukti pembayaran pada langkah berikutnya.
+                                        </p>
+                                    </>
+                                ) : (
+                                    <p>
+                                        Rekening penerima belum diatur oleh pengelola kost. Silakan
+                                        hubungi pengelola sebelum melakukan transfer.
+                                    </p>
+                                )}
+                            </div>
+                        )}
+
                         {showCashInfo && (
                             <div className="payment-alert">
                                 <strong>Pembayaran Tunai</strong>
@@ -342,11 +393,20 @@ function PaymentPage() {
                                 type="button"
                                 className="payment-continue-button"
                                 onClick={handleContinue}
-                                disabled={Boolean(pendingInvoice)}
+                                disabled={
+                                    Boolean(pendingInvoice) ||
+                                    (paymentMethod === 'CASH' && showCashInfo)
+                                }
+                                aria-disabled={
+                                    Boolean(pendingInvoice) ||
+                                    (paymentMethod === 'CASH' && showCashInfo)
+                                }
                             >
                                 {paymentMethod === 'TRANSFER'
                                     ? 'Lanjutkan Pembayaran'
-                                    : 'Lihat Instruksi Pembayaran'}
+                                    : showCashInfo
+                                        ? 'Instruksi Ditampilkan'
+                                        : 'Lihat Instruksi Pembayaran'}
                             </button>
                         </div>
                     </>

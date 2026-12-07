@@ -1,3 +1,4 @@
+import PageBreadcrumb from '../../components/common/page-breadcrumb'
 import { useEffect, useMemo, useState } from 'react'
 import {
     AlertTriangle,
@@ -357,17 +358,10 @@ function ArrearsPage() {
     return (
         <OwnerLayout>
             <div className="arrears-page">
-                <div className="arrears-breadcrumb">
-                    Dashboard <span>/</span> Finansial &amp; Kontrol <span>/</span>
-                    <strong>Daftar Tunggakan</strong>
-                </div>
+                <PageBreadcrumb items={['Finansial & Kontrol', 'Daftar Tunggakan']} />
 
                 <div className="arrears-heading">
                     <div>
-                        <span className="arrears-eyebrow">
-                            <AlertTriangle size={15} />
-                            FINANSIAL &amp; KONTROL
-                        </span>
 
                         <h1>Daftar Tunggakan &amp; Pengingat</h1>
 

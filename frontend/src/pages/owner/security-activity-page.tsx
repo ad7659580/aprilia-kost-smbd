@@ -1,7 +1,7 @@
+import PageBreadcrumb from '../../components/common/page-breadcrumb'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-    Activity,
     AlertTriangle,
     ChevronLeft,
     ChevronRight,
@@ -9,7 +9,6 @@ import {
     FilterX,
     RefreshCw,
     Search,
-    ShieldCheck,
     Smartphone,
     X,
 } from 'lucide-react'
@@ -349,17 +348,13 @@ function SecurityActivityPage() {
     return (
         <OwnerLayout>
             <div className="security-activity-page">
-                <div className="dashboard-breadcrumb">
-                    Beranda <span>›</span> <strong>Keamanan &amp; Aktivitas</strong>
-                </div>
+                <PageBreadcrumb items={['Preferensi', 'Keamanan & Aktivitas']} />
 
                 <header className="security-page-heading">
                     <div>
-                        <span className="security-eyebrow"><ShieldCheck size={15} /> KEAMANAN &amp; KONTROL</span>
                         <h1>Keamanan &amp; Aktivitas</h1>
                         <p>Pantau riwayat aktivitas dan sesi login pada seluruh akun Aprilia Kost.</p>
                     </div>
-                    <div className="security-heading-icon"><Activity size={25} /></div>
                 </header>
 
                 {feedback && (

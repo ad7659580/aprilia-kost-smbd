@@ -1,3 +1,4 @@
+import PageBreadcrumb from '../../components/common/page-breadcrumb'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -520,9 +521,7 @@ function ComplaintsPage() {
     return (
         <OwnerLayout>
             <div className="owner-complaints-page">
-                <div className="dashboard-breadcrumb">
-                    Beranda <span>›</span> <strong>Keluhan</strong>
-                </div>
+                <PageBreadcrumb items={['Operasional', 'Keluhan Penghuni']} />
 
                 <div className="owner-complaints-heading">
                     <div>
