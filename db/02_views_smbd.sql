@@ -149,6 +149,7 @@ SELECT
     py.SubmittedAt,
     py.ProofPath,
     py.Period,
+    py.PeriodUnit,
     t.DueDate
 FROM dbo.pembayaran py
 JOIN dbo.tagihan t

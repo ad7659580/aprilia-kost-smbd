@@ -12,6 +12,7 @@ export interface ResidentInvoiceApi {
     EndDate: string
     TotalAmount: number
     Period: string | number
+    PeriodUnit?: string | null
     DPApplied: number
     AmountDue: number
     DueDate: string
@@ -25,6 +26,7 @@ export interface ResidentPaymentApi {
     Method: string
     SubmittedAt: string
     Period: string | number
+    PeriodUnit?: string | null
     ProofPath: string | null
     RejectionReason: string | null
     VerifiedAt: string | null
@@ -41,6 +43,7 @@ export interface ResidentReceiptApi {
     Amount: number
     Method: string
     Period: string | number
+    PeriodUnit?: string | null
     RoomNo: string
     BranchName: string
 }
@@ -68,6 +71,24 @@ export function getMyInvoicesApi(): Promise<ResidentInvoiceApi[]> {
 
 export function getMyPaymentsApi(): Promise<ResidentPaymentApi[]> {
     return apiRequest<ResidentPaymentApi[]>('/resident-portal/me/payments')
+}
+
+// DP booking milik penghuni (dari dbo.booking, hanya booking yang sudah dikonversi menjadi check-in).
+export interface ResidentBookingDpApi {
+    BookingId: string
+    Amount: number
+    DPDate: string
+    DPStatus: 'DIBAYAR' | 'DIPERHITUNGKAN' | 'HANGUS' | string
+    Period: number
+    PeriodUnit?: string | null
+    RoomNo: string
+    BranchName: string
+    ReceiptId: string | null
+    ReceiptNo: string | null
+}
+
+export function getMyBookingDpApi(): Promise<ResidentBookingDpApi[]> {
+    return apiRequest<ResidentBookingDpApi[]>('/resident-portal/me/booking-dp')
 }
 
 export function getMyReceiptsApi(): Promise<ResidentReceiptApi[]> {

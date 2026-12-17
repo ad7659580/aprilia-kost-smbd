@@ -12,6 +12,7 @@ router.use(authGuard, roleGuard(['RESIDENT']));
 
 router.get('/invoices', residentPortalController.getInvoices);
 router.get('/payments', residentPortalController.getPayments);
+router.get('/booking-dp', residentPortalController.getBookingDpTransactions);
 router.get('/receipts', residentPortalController.getReceipts);
 router.get('/contact-info', residentPortalController.getContactInfo);
 router.get('/facilities', residentPortalController.getFacilities);

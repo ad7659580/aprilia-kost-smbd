@@ -156,6 +156,62 @@ END;
 GO
 
 /* ------------------------------------------------------------ */
+-- 2a. Durasi sewa (revisi): HARI 1-6, MINGGU 1-3, BULAN 1/3/6.
+-- Harga harian/mingguan = prorata harga bulanan (RentPrice / 30 per hari),
+-- dibulatkan ke rupiah terdekat. Harga bulanan tetap RentPrice x bulan.
+/* ------------------------------------------------------------ */
+
+CREATE OR ALTER FUNCTION dbo.fn_is_valid_rent_period(
+    @p_period INT,
+    @p_period_unit NVARCHAR(6)
+)
+RETURNS BIT
+AS
+BEGIN
+    RETURN CASE
+        WHEN @p_period_unit = N'HARI'   AND @p_period BETWEEN 1 AND 6 THEN 1
+        WHEN @p_period_unit = N'MINGGU' AND @p_period BETWEEN 1 AND 3 THEN 1
+        WHEN @p_period_unit = N'BULAN'  AND @p_period IN (1, 3, 6)    THEN 1
+        ELSE 0
+    END;
+END;
+GO
+
+CREATE OR ALTER FUNCTION dbo.fn_calculate_rent_end_date(
+    @p_start_date DATE,
+    @p_period INT,
+    @p_period_unit NVARCHAR(6)
+)
+RETURNS DATE
+AS
+BEGIN
+    RETURN CASE @p_period_unit
+        WHEN N'HARI'   THEN DATEADD(DAY, @p_period, @p_start_date)
+        WHEN N'MINGGU' THEN DATEADD(DAY, 7 * @p_period, @p_start_date)
+        WHEN N'BULAN'  THEN DATEADD(MONTH, @p_period, @p_start_date)
+        ELSE NULL
+    END;
+END;
+GO
+
+CREATE OR ALTER FUNCTION dbo.fn_calculate_rent_amount_by_unit(
+    @p_rent_price BIGINT,
+    @p_period INT,
+    @p_period_unit NVARCHAR(6)
+)
+RETURNS BIGINT
+AS
+BEGIN
+    RETURN CASE @p_period_unit
+        WHEN N'BULAN'  THEN dbo.fn_calculate_rent_amount(@p_rent_price, @p_period)
+        WHEN N'HARI'   THEN CAST(ROUND(@p_rent_price * CAST(@p_period AS DECIMAL(19, 4)) / 30, 0) AS BIGINT)
+        WHEN N'MINGGU' THEN CAST(ROUND(@p_rent_price * CAST(7 * @p_period AS DECIMAL(19, 4)) / 30, 0) AS BIGINT)
+        ELSE NULL
+    END;
+END;
+GO
+
+/* ------------------------------------------------------------ */
 -- 3. fn_is_invoice_overdue
 -- Checks whether an invoice has passed its due date.
 /* ------------------------------------------------------------ */

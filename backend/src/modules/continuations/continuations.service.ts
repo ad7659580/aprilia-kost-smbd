@@ -31,7 +31,8 @@ export class ContinuationsService {
     residentId: string,
     status: 'LANJUT' | 'TIDAK_LANJUT' | 'BELUM_MENJAWAB',
     nextPeriodMonths?: number,
-    actorType: 'OWNER' | 'SUPER_ADMIN' = 'OWNER'
+    actorType: 'OWNER' | 'SUPER_ADMIN' = 'OWNER',
+    nextPeriodUnit?: string
   ) {
     const pool = await getDbPool();
 
@@ -72,6 +73,7 @@ export class ContinuationsService {
       req.input('p_checkin_id', mssql.VarChar(50), checkInId);
       req.input('p_status', mssql.VarChar(20), status);
       req.input('p_next_period_months', mssql.SmallInt, nextPeriodMonths || 3);
+      req.input('p_next_period_unit', mssql.NVarChar(6), nextPeriodUnit || 'BULAN');
       req.input('p_actor_id', mssql.Char(36), ownerId);
       req.input('p_actor_type', mssql.VarChar(20), actorType);
       req.output('p_result', mssql.VarChar(30));

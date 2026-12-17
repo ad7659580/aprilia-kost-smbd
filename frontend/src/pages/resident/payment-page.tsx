@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { formatRentPeriod } from '../../constants/rent-period'
 import { useNavigate } from 'react-router-dom'
 import ResidentLayout from '../../layouts/resident-layout'
 import PageBreadcrumb from '../../components/common/page-breadcrumb'
@@ -229,7 +230,7 @@ function PaymentPage() {
 
                                     <span className="payment-invoice-content">
                                         <strong>
-                                            Periode Sewa {invoice.Period} Bulan
+                                            Periode Sewa {formatRentPeriod(invoice.Period, invoice.PeriodUnit)}
                                         </strong>
                                         <span>
                                             {formatDate(invoice.StartDate)}

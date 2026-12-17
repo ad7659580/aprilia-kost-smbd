@@ -1,4 +1,6 @@
 import PageBreadcrumb from '../../components/common/page-breadcrumb'
+import { calculateBookingDp, decodeRentPeriod, encodeRentPeriod, toRentPeriodUnit, type RentPeriodUnit } from '../../constants/rent-period'
+import RentPeriodOptions from '../../components/common/rent-period-options'
 import { useEffect, useMemo, useState } from 'react'
 import OwnerLayout from '../../layouts/owner-layout'
 import { getBranchesApi } from '../../services/branches'
@@ -41,7 +43,8 @@ type Booking = {
     room_no: string
     branch_code: string
     planned_checkin: string
-    period_months: 3 | 6
+    period_months: number
+    period_unit: RentPeriodUnit
     dp_amount: number
     dp_date: string
     receipt_number: string
@@ -68,7 +71,8 @@ type BookingForm = {
     branch_code: string
     room_no: string
     planned_checkin: string
-    period_months: 3 | 6
+    period_months: number
+    period_unit: RentPeriodUnit
     dp_date: string
 }
 
@@ -122,6 +126,7 @@ function BookingsPage() {
         room_no: '',
         planned_checkin: '',
         period_months: 3,
+        period_unit: 'BULAN',
         dp_date: today(),
     })
 
@@ -175,7 +180,8 @@ function BookingsPage() {
                 room_no: booking.RoomNo,
                 branch_code: branchCodeById.get(booking.BranchId) ?? '',
                 planned_checkin: toDateOnly(booking.PlannedCheckin),
-                period_months: booking.Period === 6 ? 6 : 3,
+                period_months: Number(booking.Period),
+                period_unit: toRentPeriodUnit(booking.PeriodUnit),
                 dp_amount: Number(booking.DPAmount),
                 dp_date: toDateOnly(booking.DPDate),
                 receipt_number: booking.DpReceiptNo ?? '-',
@@ -314,7 +320,9 @@ function BookingsPage() {
             room.branch_code === form.branch_code
     )
 
-    const dpAmount = selectedRoom?.rent_price ?? 0
+    const dpAmount = selectedRoom
+        ? calculateBookingDp(selectedRoom.rent_price, form.period_months, form.period_unit)
+        : 0
 
     // Filter tabel booking berdasarkan cabang, pencarian, dan tab
     const filteredBookings = bookings.filter(booking => {
@@ -360,6 +368,7 @@ function BookingsPage() {
             room_no: '',
             planned_checkin: '',
             period_months: 3,
+            period_unit: 'BULAN',
             dp_date: today(),
         })
 
@@ -482,8 +491,9 @@ function BookingsPage() {
                 gender: form.gender === 'PEREMPUAN' ? 'PUTRI' : 'PUTRA',
                 roomId: room.room_id,
                 period: form.period_months,
+                periodUnit: form.period_unit,
                 plannedCheckin: form.planned_checkin,
-                dpAmount: room.rent_price,
+                dpAmount: calculateBookingDp(room.rent_price, form.period_months, form.period_unit),
                 dpDate: form.dp_date,
             })
 
@@ -897,16 +907,13 @@ function BookingsPage() {
                             <div className="bookings-field">
                                 <label>Periode Sewa *</label>
                                 <select
-                                    value={form.period_months}
-                                    onChange={e =>
-                                        updateForm(
-                                            'period_months',
-                                            Number(e.target.value) as 3 | 6
-                                        )
-                                    }
+                                    value={encodeRentPeriod(form.period_months, form.period_unit)}
+                                    onChange={e => {
+                                        const { period, unit } = decodeRentPeriod(e.target.value)
+                                        setForm(previous => ({ ...previous, period_months: period, period_unit: unit }))
+                                    }}
                                 >
-                                    <option value={3}>3 Bulan</option>
-                                    <option value={6}>6 Bulan</option>
+                                    <RentPeriodOptions />
                                 </select>
                             </div>
 
@@ -948,7 +955,7 @@ function BookingsPage() {
                                     readOnly
                                 />
                                 <small>
-                                    Nominal DP mengikuti harga sewa satu bulan kamar.
+                                    Nominal DP = nilai terkecil antara harga sewa 1 bulan dan total sewa durasi terpilih.
                                 </small>
                             </div>
 

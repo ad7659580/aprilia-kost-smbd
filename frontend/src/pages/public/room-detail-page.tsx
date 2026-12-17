@@ -492,7 +492,7 @@ function RoomDetailPage() {
                             </div>
                             <div className="room-detail-meta-row">
                                 <span>Periode Pembayaran</span>
-                                <strong>3 atau 6 bulan</strong>
+                                <strong>Harian (1-6 hari), mingguan (1-3 minggu), bulanan (1, 3, 6 bulan)</strong>
                             </div>
 
                             {whatsappUrl ? (

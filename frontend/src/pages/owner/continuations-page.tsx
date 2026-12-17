@@ -1,4 +1,6 @@
 import PageBreadcrumb from '../../components/common/page-breadcrumb'
+import { decodeRentPeriod, encodeRentPeriod, isValidRentPeriod, type RentPeriodUnit } from '../../constants/rent-period'
+import RentPeriodOptions from '../../components/common/rent-period-options'
 import { useEffect, useMemo, useState } from 'react'
 import {
     Users,
@@ -141,7 +143,8 @@ function ContinuationsPage() {
     const [selectedId, setSelectedId] = useState<string | null>(null)
     const [draftStatus, setDraftStatus] =
         useState<ContinuationStatusApi>('BELUM_MENJAWAB')
-    const [draftPeriod, setDraftPeriod] = useState<3 | 6>(3)
+    const [draftPeriod, setDraftPeriod] = useState<number>(3)
+    const [draftPeriodUnit, setDraftPeriodUnit] = useState<RentPeriodUnit>('BULAN')
 
     const [whatsAppData, setWhatsAppData] =
         useState<ContinuationWhatsAppApi | null>(null)
@@ -345,6 +348,7 @@ function ContinuationsPage() {
         setSelectedId(item.ResidentId)
         setDraftStatus(item.ContinuationStatus)
         setDraftPeriod(3)
+        setDraftPeriodUnit('BULAN')
         setWhatsAppData(null)
         setMessageCopied(false)
         setError('')
@@ -365,8 +369,8 @@ function ContinuationsPage() {
             return
         }
 
-        if (currentDraftStatus === 'LANJUT' && draftPeriod !== 3 && draftPeriod !== 6) {
-            setError('Periode sewa hanya boleh 3 atau 6 bulan.')
+        if (currentDraftStatus === 'LANJUT' && !isValidRentPeriod(draftPeriod, draftPeriodUnit)) {
+            setError('Durasi sewa hanya boleh 1-6 hari, 1-3 minggu, atau 1, 3, 6 bulan.')
             return
         }
 
@@ -375,7 +379,7 @@ function ContinuationsPage() {
             const result = await setContinuationStatusApi(
                 selectedItem.ResidentId,
                 currentDraftStatus === 'LANJUT'
-                    ? { status: currentDraftStatus, nextPeriodMonths: draftPeriod }
+                    ? { status: currentDraftStatus, nextPeriodMonths: draftPeriod, nextPeriodUnit: draftPeriodUnit }
                     : { status: currentDraftStatus },
             )
 
@@ -780,11 +784,14 @@ function ContinuationsPage() {
                                                 <label htmlFor="next-period">Periode Sewa Berikutnya</label>
                                                 <select
                                                     id="next-period"
-                                                    value={draftPeriod}
-                                                    onChange={(event) => setDraftPeriod(Number(event.target.value) as 3 | 6)}
+                                                    value={encodeRentPeriod(draftPeriod, draftPeriodUnit)}
+                                                    onChange={(event) => {
+                                                        const { period, unit } = decodeRentPeriod(event.target.value)
+                                                        setDraftPeriod(period)
+                                                        setDraftPeriodUnit(unit)
+                                                    }}
                                                 >
-                                                    <option value={3}>3 Bulan</option>
-                                                    <option value={6}>6 Bulan</option>
+                                                    <RentPeriodOptions />
                                                 </select>
                                                 <p className="continuation-manual-note">
                                                     Tagihan perpanjangan akan diterbitkan backend menggunakan harga sewa kamar yang tersimpan.

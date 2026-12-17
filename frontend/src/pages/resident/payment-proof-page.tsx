@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { formatRentPeriod } from '../../constants/rent-period'
 import type { ChangeEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import ResidentLayout from '../../layouts/resident-layout'
@@ -319,7 +320,7 @@ function PaymentProofPage() {
                         </div>
                         <div className="payment-proof-detail">
                             <span>Durasi Sewa</span>
-                            <strong>{invoice.Period} Bulan</strong>
+                            <strong>{formatRentPeriod(invoice.Period, invoice.PeriodUnit)}</strong>
                         </div>
                         <div className="payment-proof-detail">
                             <span>Total Pembayaran</span>

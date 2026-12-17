@@ -12,6 +12,7 @@ export interface BookingApi {
     Contact: string
     Gender: BookingGenderApi
     Period: number
+    PeriodUnit?: string | null
     PlannedCheckin: string
     DPAmount: number
     DPDate: string
@@ -28,7 +29,8 @@ export interface CreateBookingPayload {
     contact: string
     gender: BookingGenderApi
     roomId: string
-    period: 3 | 6
+    period: number
+    periodUnit: 'HARI' | 'MINGGU' | 'BULAN'
     plannedCheckin: string
     dpAmount: number
     dpDate: string

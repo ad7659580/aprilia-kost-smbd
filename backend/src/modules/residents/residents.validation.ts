@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { isCheckinYear } from '../../core/utils/dateYear';
+import { isValidRentPeriod, RENT_PERIOD_MESSAGE, RENT_PERIOD_UNITS } from '../../core/utils/rentPeriod';
 
 export const CheckinDirectSchema = z.object({
   body: z.object({
@@ -12,9 +13,11 @@ export const CheckinDirectSchema = z.object({
     startDate: z.string({ required_error: 'Tanggal mulai sewa wajib diisi' }).regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal YYYY-MM-DD').refine(isCheckinYear, {
       message: 'Tahun tanggal check-in harus sama dengan tahun berjalan'
     }),
-    period: z.coerce.number().refine((val) => val === 3 || val === 6, {
-      message: 'Periode sewa hanya boleh 3 atau 6 bulan'
-    })
+    period: z.coerce.number(),
+    periodUnit: z.enum(RENT_PERIOD_UNITS).default('BULAN'),
+  }).refine((data) => isValidRentPeriod(data.period, data.periodUnit), {
+    message: RENT_PERIOD_MESSAGE,
+    path: ['period']
   })
 });
 

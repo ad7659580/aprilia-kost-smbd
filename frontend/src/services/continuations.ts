@@ -27,7 +27,8 @@ export interface ContinuationFilters {
 
 export interface SetContinuationPayload {
     status: ContinuationStatusApi
-    nextPeriodMonths?: 3 | 6
+    nextPeriodMonths?: number
+    nextPeriodUnit?: 'HARI' | 'MINGGU' | 'BULAN'
 }
 
 export interface SetContinuationResponse {

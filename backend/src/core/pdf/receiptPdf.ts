@@ -2,6 +2,7 @@ import PDFDocument from 'pdfkit';
 import fs from 'fs';
 import path from 'path';
 import { env } from '../../config/env';
+import { formatRentPeriod } from '../utils/rentPeriod';
 
 export interface ReceiptPdfData {
   receiptNo: string;
@@ -15,6 +16,7 @@ export interface ReceiptPdfData {
   amount: number;
   paymentMethod: string;
   periodMonths?: number;
+  periodUnit?: string;
   startDate?: string;
   endDate?: string;
   description?: string;
@@ -97,7 +99,7 @@ export async function generateReceiptPdf(data: ReceiptPdfData): Promise<string> 
       ['Status Kuitansi', 'Diterbitkan oleh sistem']
     ];
     if (data.periodMonths) {
-      details.push(['Periode Sewa', `${data.periodMonths} Bulan (${data.startDate || '-'} s/d ${data.endDate || '-'})`]);
+      details.push(['Periode Sewa', `${formatRentPeriod(data.periodMonths, data.periodUnit)} (${data.startDate || '-'} s/d ${data.endDate || '-'})`]);
     }
     details.push(['Metode Pembayaran', data.paymentMethod || '-']);
 

@@ -18,7 +18,7 @@ export class PaymentsService {
       const tagihanReq = new mssql.Request(transaction);
       tagihanReq.input('invoiceId', mssql.UniqueIdentifier, invoiceId);
       const invoiceRes = await tagihanReq.query(`
-        SELECT t.InvoiceId, t.CheckInId, t.TotalAmount, t.DPApplied, t.Period, t.Status,
+        SELECT t.InvoiceId, t.CheckInId, t.TotalAmount, t.DPApplied, t.Period, t.PeriodUnit, t.Status,
                ci.ResidentId
         FROM dbo.tagihan t WITH (UPDLOCK, HOLDLOCK)
         JOIN dbo.check_ins ci WITH (UPDLOCK, HOLDLOCK) ON ci.CheckInId = t.CheckInId
@@ -76,13 +76,14 @@ export class PaymentsService {
       insertPayReq.input('invoiceId', mssql.UniqueIdentifier, invoiceId);
       insertPayReq.input('amount', mssql.BigInt, amountToPay);
       insertPayReq.input('period', mssql.Int, invoice.Period);
+      insertPayReq.input('periodUnit', mssql.NVarChar(6), invoice.PeriodUnit ?? 'BULAN');
 
       await insertPayReq.query(`
         INSERT INTO dbo.pembayaran (
-          PaymentId, InvoiceId, Amount, Method, SubmittedAt, Period, ProofPath, VerificationStatus
+          PaymentId, InvoiceId, Amount, Method, SubmittedAt, Period, PeriodUnit, ProofPath, VerificationStatus
         )
         VALUES (
-          @paymentId, @invoiceId, @amount, N'TRANSFER', SYSDATETIME(), @period, NULL, N'MENUNGGU'
+          @paymentId, @invoiceId, @amount, N'TRANSFER', SYSDATETIME(), @period, @periodUnit, NULL, N'MENUNGGU'
         )
       `);
 
@@ -327,7 +328,7 @@ export class PaymentsService {
     const pool = await getDbPool();
     const result = await pool.request().query(`
       SELECT PaymentId, InvoiceId, ResidentId, ResidentName, RoomNo, BranchId, BranchName,
-             Amount, Method, SubmittedAt, ProofPath, Period, DueDate
+             Amount, Method, SubmittedAt, ProofPath, Period, PeriodUnit, DueDate
       FROM dbo.v_pending_verification
       ORDER BY SubmittedAt ASC
     `);
@@ -349,7 +350,7 @@ export class PaymentsService {
     const result = await req.query(`
       SELECT py.PaymentId, t.InvoiceId, p.ResidentId, p.FullName AS ResidentName, k.RoomNo,
              c.BranchId, c.Name AS BranchName, py.Amount, py.Method, py.SubmittedAt,
-             py.ProofPath, py.Period, t.DueDate, py.VerificationStatus, py.VerifiedAt,
+             py.ProofPath, py.Period, py.PeriodUnit, t.DueDate, py.VerificationStatus, py.VerifiedAt,
              py.RejectionReason
       FROM dbo.pembayaran py
       JOIN dbo.tagihan t ON t.InvoiceId = py.InvoiceId

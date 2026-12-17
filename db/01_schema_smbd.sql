@@ -213,6 +213,8 @@ CREATE TABLE dbo.booking
     Contact NVARCHAR(15) NOT NULL,
     Gender NVARCHAR(6) NOT NULL,
     Period INT NOT NULL,
+    PeriodUnit NVARCHAR(6) NOT NULL
+        CONSTRAINT DF_booking_PeriodUnit DEFAULT N'BULAN',
     PlannedCheckin DATE NOT NULL,
     DPAmount BIGINT NOT NULL,
     DPDate DATE NOT NULL,
@@ -227,7 +229,11 @@ CREATE TABLE dbo.booking
     CONSTRAINT FK_booking_kamar
         FOREIGN KEY (RoomId) REFERENCES dbo.kamar(RoomId)
         ON DELETE NO ACTION ON UPDATE CASCADE,
-    CONSTRAINT CK_booking_Period CHECK (Period IN (3,6)),
+    CONSTRAINT CK_booking_Period CHECK (
+        (PeriodUnit = N'HARI'   AND Period BETWEEN 1 AND 6)
+        OR (PeriodUnit = N'MINGGU' AND Period BETWEEN 1 AND 3)
+        OR (PeriodUnit = N'BULAN'  AND Period IN (1, 3, 6))
+    ),
     CONSTRAINT CK_booking_DPAmount CHECK (DPAmount > 0),
     CONSTRAINT CK_booking_Deadline CHECK (Deadline <= PlannedCheckin),
     CONSTRAINT CK_booking_Gender CHECK (Gender IN (N'PUTRA', N'PUTRI')),
@@ -250,6 +256,8 @@ CREATE TABLE dbo.check_ins
     StartDate DATE NOT NULL,
     EndDate DATE NOT NULL,
     Period INT NOT NULL,
+    PeriodUnit NVARCHAR(6) NOT NULL
+        CONSTRAINT DF_check_ins_PeriodUnit DEFAULT N'BULAN',
     ContinuationStatus NVARCHAR(15) NOT NULL
         CONSTRAINT DF_check_ins_ContinuationStatus DEFAULT N'BELUM_MENJAWAB',
 
@@ -260,7 +268,11 @@ CREATE TABLE dbo.check_ins
         FOREIGN KEY (ResidentId) REFERENCES dbo.penghuni(ResidentId),
     CONSTRAINT FK_check_ins_booking
         FOREIGN KEY (BookingId) REFERENCES dbo.booking(BookingId),
-    CONSTRAINT CK_check_ins_Period CHECK (Period IN (3,6)),
+    CONSTRAINT CK_check_ins_Period CHECK (
+        (PeriodUnit = N'HARI'   AND Period BETWEEN 1 AND 6)
+        OR (PeriodUnit = N'MINGGU' AND Period BETWEEN 1 AND 3)
+        OR (PeriodUnit = N'BULAN'  AND Period IN (1, 3, 6))
+    ),
     CONSTRAINT CK_check_ins_ContinuationStatus
         CHECK (ContinuationStatus IN (N'BELUM_MENJAWAB', N'LANJUT', N'TIDAK_LANJUT'))   
 );
@@ -308,6 +320,8 @@ CREATE TABLE dbo.tagihan
     EndDate DATE NOT NULL,
     TotalAmount BIGINT NOT NULL,
     Period INT NOT NULL,
+    PeriodUnit NVARCHAR(6) NOT NULL
+        CONSTRAINT DF_tagihan_PeriodUnit DEFAULT N'BULAN',
     DPApplied BIGINT NOT NULL
         CONSTRAINT DF_tagihan_DPApplied DEFAULT 0,
     DueDate DATE NOT NULL,
@@ -318,7 +332,11 @@ CREATE TABLE dbo.tagihan
     CONSTRAINT FK_tagihan_checkins
         FOREIGN KEY (CheckInId) REFERENCES dbo.check_ins(CheckInId),
     CONSTRAINT CK_tagihan_TotalAmount CHECK (TotalAmount >= 0),
-    CONSTRAINT CK_tagihan_Period CHECK (Period IN (3,6)),
+    CONSTRAINT CK_tagihan_Period CHECK (
+        (PeriodUnit = N'HARI'   AND Period BETWEEN 1 AND 6)
+        OR (PeriodUnit = N'MINGGU' AND Period BETWEEN 1 AND 3)
+        OR (PeriodUnit = N'BULAN'  AND Period IN (1, 3, 6))
+    ),
     CONSTRAINT CK_tagihan_DPApplied
         CHECK (DPApplied >= 0 AND DPApplied <= TotalAmount),
     CONSTRAINT CK_tagihan_Status
@@ -338,6 +356,8 @@ CREATE TABLE dbo.pembayaran
     SubmittedAt DATETIME2 NOT NULL
         CONSTRAINT DF_pembayaran_SubmittedAt DEFAULT SYSDATETIME(),
     Period INT NOT NULL,
+    PeriodUnit NVARCHAR(6) NOT NULL
+        CONSTRAINT DF_pembayaran_PeriodUnit DEFAULT N'BULAN',
     ProofPath NVARCHAR(MAX) NULL,
     RejectionReason NVARCHAR(MAX) NULL,
     VerifiedAt DATETIME2 NULL,
@@ -352,7 +372,11 @@ CREATE TABLE dbo.pembayaran
         FOREIGN KEY (VerifiedBy, VerifiedByActorType)
         REFERENCES dbo.aktor_sistem(ActorId, ActorType),
     CONSTRAINT CK_pembayaran_Amount CHECK (Amount > 0),
-    CONSTRAINT CK_pembayaran_Period CHECK (Period IN (3,6)),
+    CONSTRAINT CK_pembayaran_Period CHECK (
+        (PeriodUnit = N'HARI'   AND Period BETWEEN 1 AND 6)
+        OR (PeriodUnit = N'MINGGU' AND Period BETWEEN 1 AND 3)
+        OR (PeriodUnit = N'BULAN'  AND Period IN (1, 3, 6))
+    ),
     CONSTRAINT CK_pembayaran_Method
         CHECK (Method IN (N'CASH', N'TRANSFER')),
     CONSTRAINT CK_pembayaran_ProofPath

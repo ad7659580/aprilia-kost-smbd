@@ -15,6 +15,7 @@ export interface ResidentPaymentInvoiceApi {
     EndDate: string
     TotalAmount: number
     Period: number
+    PeriodUnit?: string | null
     DPApplied: number
     AmountDue: number
     DueDate: string
@@ -36,6 +37,7 @@ export interface ResidentPaymentRecordApi {
     Method: string
     SubmittedAt: string
     Period: number | string
+    PeriodUnit?: string | null
     ProofPath: string | null
     RejectionReason: string | null
     VerifiedAt: string | null

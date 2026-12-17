@@ -38,6 +38,7 @@ export class ReceiptsService {
       LEFT JOIN dbo.kamar k ON k.RoomId = ci.RoomId
       LEFT JOIN dbo.cabang c ON c.BranchId = k.BranchId
       LEFT JOIN dbo.booking b ON b.BookingId = r.BookingId
+      LEFT JOIN dbo.check_ins cib ON cib.BookingId = b.BookingId
       LEFT JOIN dbo.kamar kb ON kb.RoomId = b.RoomId
       LEFT JOIN dbo.cabang cb ON cb.BranchId = kb.BranchId
       WHERE 1=1
@@ -46,7 +47,8 @@ export class ReceiptsService {
     // Jika Penghuni, hanya kuitansi kamarnya sendiri
     if (user.role === 'RESIDENT') {
       req.input('residentId', mssql.UniqueIdentifier, user.sub);
-      sql += ' AND ci.ResidentId = @residentId';
+      // SEWA lewat pembayaran -> tagihan -> check_ins; DP_BOOKING lewat booking -> check_ins.
+      sql += " AND ((r.Type = N'SEWA' AND ci.ResidentId = @residentId) OR (r.Type = N'DP_BOOKING' AND cib.ResidentId = @residentId))";
     } else if (branchId) {
       req.input('branchId', mssql.UniqueIdentifier, branchId);
       sql += ' AND (c.BranchId = @branchId OR cb.BranchId = @branchId)';
@@ -65,11 +67,12 @@ export class ReceiptsService {
     const result = await req.query(`
       SELECT r.ReceiptId, r.PaymentId, r.BookingId, r.ReceiptNo, r.Type, r.IssuedAt, r.PdfPath,
              py.Method, py.Amount AS PaymentAmount,
-             t.Period, t.StartDate, t.EndDate,
+             t.Period, t.PeriodUnit, t.StartDate, t.EndDate,
              p.ResidentId, p.FullName AS ResidentName, p.WhatsApp AS ResidentWhatsApp,
              k.RoomNo AS RentRoomNo, c.Name AS RentBranchName, c.Address AS RentBranchAddress,
              b.DPAmount, b.CandidateName, b.Contact AS CandidateContact,
-             kb.RoomNo AS BookingRoomNo, cb.Name AS BookingBranchName, cb.Address AS BookingBranchAddress
+             kb.RoomNo AS BookingRoomNo, cb.Name AS BookingBranchName, cb.Address AS BookingBranchAddress,
+             cib.ResidentId AS BookingResidentId
       FROM dbo.kuitansi r
       LEFT JOIN dbo.pembayaran py ON py.PaymentId = r.PaymentId
       LEFT JOIN dbo.tagihan t ON t.InvoiceId = py.InvoiceId
@@ -78,6 +81,7 @@ export class ReceiptsService {
       LEFT JOIN dbo.kamar k ON k.RoomId = ci.RoomId
       LEFT JOIN dbo.cabang c ON c.BranchId = k.BranchId
       LEFT JOIN dbo.booking b ON b.BookingId = r.BookingId
+      LEFT JOIN dbo.check_ins cib ON cib.BookingId = b.BookingId
       LEFT JOIN dbo.kamar kb ON kb.RoomId = b.RoomId
       LEFT JOIN dbo.cabang cb ON cb.BranchId = kb.BranchId
       WHERE r.ReceiptId = @receiptId
@@ -89,8 +93,13 @@ export class ReceiptsService {
 
     const row = result.recordset[0];
 
-    // Otorisasi penghuni
-    if (user.role === 'RESIDENT' && row.ResidentId !== user.sub) {
+    // Otorisasi penghuni: pemilik kuitansi SEWA dari check-in tagihan,
+    // pemilik kuitansi DP_BOOKING dari check-in hasil konversi booking.
+    const ownerResidentId = row.Type === 'DP_BOOKING' ? row.BookingResidentId : row.ResidentId;
+    if (
+      user.role === 'RESIDENT' &&
+      (!ownerResidentId || String(ownerResidentId).toLowerCase() !== String(user.sub).toLowerCase())
+    ) {
       throw new AppError(403, 'ERR-AUTHZ-02', 'Akses ditolak. Kuitansi bukan milik kamar Anda.');
     }
 
@@ -119,6 +128,7 @@ export class ReceiptsService {
           amount: Number(row.PaymentAmount),
           paymentMethod: row.Method,
           periodMonths: row.Period,
+          periodUnit: row.PeriodUnit,
           startDate: row.StartDate ? new Date(row.StartDate).toISOString().slice(0, 10) : undefined,
           endDate: row.EndDate ? new Date(row.EndDate).toISOString().slice(0, 10) : undefined
         });

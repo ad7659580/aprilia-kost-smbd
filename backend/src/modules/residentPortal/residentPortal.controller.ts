@@ -21,6 +21,15 @@ export class ResidentPortalController {
     }
   }
 
+  async getBookingDpTransactions(req: Request, res: Response, next: NextFunction) {
+    try {
+      const data = await residentPortalService.getMyBookingDpTransactions(req.user!.sub);
+      sendSuccess(res, data, 'Riwayat DP booking saya berhasil diambil', 200);
+    } catch (err) {
+      next(err);
+    }
+  }
+
   async getReceipts(req: Request, res: Response, next: NextFunction) {
     try {
       const data = await residentPortalService.getMyReceipts(req.user!.sub);

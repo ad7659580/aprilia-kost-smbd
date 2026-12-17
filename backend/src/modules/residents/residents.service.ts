@@ -13,7 +13,7 @@ export class ResidentsService {
 
     let sql = `
       SELECT p.ResidentId, p.FullName, p.Gender, p.WhatsApp, p.Active,
-             ci.CheckInId, ci.StartDate, ci.EndDate, ci.Period, ci.ContinuationStatus,
+             ci.CheckInId, ci.StartDate, ci.EndDate, ci.Period, ci.PeriodUnit, ci.ContinuationStatus,
              k.RoomId, k.RoomNo, c.BranchId, c.Name AS BranchName,
              co.CheckOutId, co.CheckOutDate
       FROM dbo.penghuni p
@@ -46,6 +46,7 @@ export class ResidentsService {
     roomId: string;
     startDate: string;
     period: number;
+    periodUnit?: string;
   }, actorType: 'OWNER' | 'SUPER_ADMIN' = 'OWNER') {
     // Generate PIN 6 digit angka
     // PIN unik di antara penghuni aktif bernomor kamar sama (lintas cabang).
@@ -62,6 +63,7 @@ export class ResidentsService {
       req.input('p_room_id', mssql.Char(36), data.roomId);
       req.input('p_start_date', mssql.Date, data.startDate);
       req.input('p_period_months', mssql.SmallInt, data.period);
+      req.input('p_period_unit', mssql.NVarChar(6), data.periodUnit ?? 'BULAN');
       req.input('p_pin_encrypted', mssql.NVarChar(mssql.MAX), encryptedPin);
 
       req.output('p_result', mssql.VarChar(30));

@@ -256,6 +256,7 @@ CREATE OR ALTER PROCEDURE dbo.sp_checkin_resident
     @p_room_id        CHAR(36),
     @p_start_date     DATE,
     @p_period_months  SMALLINT,
+    @p_period_unit    NVARCHAR(6) = N'BULAN',
     @p_pin_encrypted  NVARCHAR(MAX),
     @p_result         VARCHAR(30) OUTPUT,
     @p_resident_id    CHAR(36) OUTPUT,
@@ -401,7 +402,7 @@ BEGIN
             RETURN;
         END;
 
-        IF @p_period_months NOT IN (3, 6)
+        IF dbo.fn_is_valid_rent_period(@p_period_months, @p_period_unit) = 0
         BEGIN
             IF @v_owns_transaction = 1
                 ROLLBACK TRANSACTION;
@@ -440,7 +441,7 @@ BEGIN
         SET @p_checkin_id = NEWID();
 
         SET @v_end_date =
-            DATEADD(MONTH, @p_period_months, @p_start_date);
+            dbo.fn_calculate_rent_end_date(@p_start_date, @p_period_months, @p_period_unit);
 
         INSERT INTO dbo.check_ins (
             CheckInId,
@@ -450,6 +451,7 @@ BEGIN
             StartDate,
             EndDate,
             Period,
+            PeriodUnit,
             ContinuationStatus
         )
         VALUES (
@@ -460,15 +462,17 @@ BEGIN
             @p_start_date,
             @v_end_date,
             @p_period_months,
+            @p_period_unit,
             N'BELUM_MENJAWAB'
         );
 
         SET @p_invoice_id = NEWID();
 
         SET @v_total_amount =
-            dbo.fn_calculate_rent_amount(
+            dbo.fn_calculate_rent_amount_by_unit(
                 @v_rent_price,
-                @p_period_months
+                @p_period_months,
+                @p_period_unit
             );
 
         INSERT INTO dbo.tagihan (
@@ -478,6 +482,7 @@ BEGIN
             EndDate,
             TotalAmount,
             Period,
+            PeriodUnit,
             DPApplied,
             DueDate,
             Status
@@ -489,6 +494,7 @@ BEGIN
             @v_end_date,
             @v_total_amount,
             @p_period_months,
+            @p_period_unit,
             0,
             @p_start_date,
             N'BELUM_DIBAYAR'
@@ -775,6 +781,7 @@ BEGIN
     DECLARE @v_contact         NVARCHAR(15);
     DECLARE @v_gender          VARCHAR(10);
     DECLARE @v_period          INT;
+    DECLARE @v_period_unit     NVARCHAR(6);
     DECLARE @v_dp_amount       BIGINT;
     DECLARE @v_dp_status       VARCHAR(20);
     DECLARE @v_status          VARCHAR(20);
@@ -848,6 +855,7 @@ BEGIN
             @v_contact        = Contact,
             @v_gender         = Gender,
             @v_period         = Period,
+            @v_period_unit    = PeriodUnit,
             @v_dp_amount      = DPAmount,
             @v_dp_status      = DPStatus,
             @v_status         = Status
@@ -926,7 +934,7 @@ BEGIN
 
         SET @p_checkin_id = NEWID();
 
-        SET @v_end_date = DATEADD(MONTH, @v_period, @p_start_date);
+        SET @v_end_date = dbo.fn_calculate_rent_end_date(@p_start_date, @v_period, @v_period_unit);
 
         INSERT INTO dbo.check_ins
         (
@@ -937,6 +945,7 @@ BEGIN
             StartDate,
             EndDate,
             Period,
+            PeriodUnit,
             ContinuationStatus
         )
         VALUES
@@ -948,15 +957,17 @@ BEGIN
             @p_start_date,
             @v_end_date,
             @v_period,
+            @v_period_unit,
             N'BELUM_MENJAWAB'
         );
 
         SET @p_invoice_id = NEWID();
 
         SET @v_total_amount =
-            dbo.fn_calculate_rent_amount(
+            dbo.fn_calculate_rent_amount_by_unit(
                 @v_rent_price,
-                @v_period
+                @v_period,
+                @v_period_unit
             );
 
         INSERT INTO dbo.tagihan
@@ -967,6 +978,7 @@ BEGIN
             EndDate,
             TotalAmount,
             Period,
+            PeriodUnit,
             DPApplied,
             DueDate,
             Status
@@ -979,9 +991,11 @@ BEGIN
             @v_end_date,
             @v_total_amount,
             @v_period,
+            @v_period_unit,
             @v_dp_amount,
             @p_start_date,
-            N'BELUM_DIBAYAR'
+            -- DP 100% (durasi harian/mingguan) menutup seluruh tagihan.
+            CASE WHEN @v_dp_amount >= @v_total_amount THEN N'LUNAS' ELSE N'BELUM_DIBAYAR' END
         );
 
         UPDATE dbo.booking
@@ -1045,6 +1059,7 @@ CREATE OR ALTER PROCEDURE dbo.sp_create_booking
     @p_gender           VARCHAR(10),
     @p_room_id          CHAR(36),
     @p_period_months    SMALLINT,
+    @p_period_unit      NVARCHAR(6) = N'BULAN',
     @p_planned_checkin  DATE,
     @p_dp_amount        BIGINT,
     @p_dp_date          DATE,
@@ -1102,6 +1117,23 @@ BEGIN
         IF @p_dp_amount IS NULL OR @p_dp_amount <= 0
         BEGIN
             SET @p_result = 'DP_REQUIRED';
+            RETURN;
+        END;
+
+        IF dbo.fn_is_valid_rent_period(@p_period_months, @p_period_unit) = 0
+        BEGIN
+            SET @p_result = 'INVALID_PERIOD';
+            RETURN;
+        END;
+
+        -- DP tidak boleh melebihi total sewa periode terpilih (penting untuk durasi harian/mingguan).
+        IF @p_dp_amount > (
+            SELECT dbo.fn_calculate_rent_amount_by_unit(k.RentPrice, @p_period_months, @p_period_unit)
+            FROM dbo.kamar k
+            WHERE k.RoomId = @p_room_id
+        )
+        BEGIN
+            SET @p_result = 'DP_EXCEEDS_RENT';
             RETURN;
         END;
 
@@ -1179,6 +1211,7 @@ BEGIN
             Contact,
             Gender,
             Period,
+            PeriodUnit,
             PlannedCheckin,
             DPAmount,
             DPDate,
@@ -1194,6 +1227,7 @@ BEGIN
             @p_contact,
             @p_gender,
             @p_period_months,
+            @p_period_unit,
             @p_planned_checkin,
             @p_dp_amount,
             @p_dp_date,
@@ -1704,6 +1738,7 @@ BEGIN
     DECLARE @v_inv_resident_id CHAR(36);
     DECLARE @v_branch_code     VARCHAR(20);
     DECLARE @v_period          INT;
+    DECLARE @v_period_unit     NVARCHAR(6);
     DECLARE @v_payment_id      CHAR(36);
     DECLARE @v_issued_date     DATE;
     DECLARE @v_actor_id        UNIQUEIDENTIFIER;
@@ -1784,7 +1819,8 @@ BEGIN
             @v_dp_applied      = t.DPApplied,
             @v_inv_resident_id = ci.ResidentId,
             @v_branch_code     = c.BranchCode,
-            @v_period          = t.Period
+            @v_period          = t.Period,
+            @v_period_unit     = t.PeriodUnit
         FROM dbo.tagihan t WITH (UPDLOCK, HOLDLOCK)
         JOIN dbo.check_ins ci
             ON t.CheckInId = ci.CheckInId
@@ -1850,6 +1886,7 @@ BEGIN
             Method,
             SubmittedAt,
             Period,
+            PeriodUnit,
             ProofPath,
             VerifiedAt,
             VerifiedBy,
@@ -1864,6 +1901,7 @@ BEGIN
             N'CASH',
             ISNULL(@p_paid_at, GETDATE()),
             @v_period,
+            @v_period_unit,
             NULL,
             ISNULL(@p_paid_at, GETDATE()),
             @v_actor_id,
@@ -2154,6 +2192,7 @@ CREATE OR ALTER PROCEDURE dbo.sp_set_continuation_status
     @p_checkin_id        VARCHAR(50),
     @p_status            VARCHAR(20),
     @p_next_period_months SMALLINT,
+    @p_next_period_unit  NVARCHAR(6) = N'BULAN',
     @p_actor_id          CHAR(36),
     @p_actor_type        VARCHAR(20) = 'OWNER',
     @p_result            VARCHAR(30) OUTPUT,
@@ -2243,7 +2282,7 @@ BEGIN
            AND
            (
                @p_next_period_months IS NULL
-               OR @p_next_period_months NOT IN (3, 6)
+               OR dbo.fn_is_valid_rent_period(@p_next_period_months, @p_next_period_unit) = 0
            )
         BEGIN
             SET @p_result = 'INVALID_PERIOD';
@@ -2361,16 +2400,17 @@ BEGIN
 
             SET @v_new_start = @v_end_date;
 
-            SET @v_new_end = DATEADD(
-                MONTH,
+            SET @v_new_end = dbo.fn_calculate_rent_end_date(
+                @v_new_start,
                 @p_next_period_months,
-                @v_new_start
+                @p_next_period_unit
             );
 
             SET @v_total_amount =
-                dbo.fn_calculate_rent_amount(
+                dbo.fn_calculate_rent_amount_by_unit(
                     @v_rent_price,
-                    @p_next_period_months
+                    @p_next_period_months,
+                    @p_next_period_unit
                 );
 
             IF @v_total_amount IS NULL
@@ -2386,6 +2426,7 @@ BEGIN
                 EndDate,
                 TotalAmount,
                 Period,
+                PeriodUnit,
                 DPApplied,
                 DueDate,
                 Status
@@ -2398,6 +2439,7 @@ BEGIN
                 @v_new_end,
                 @v_total_amount,
                 @p_next_period_months,
+                @p_next_period_unit,
                 0,
                 @v_new_start,
                 N'BELUM_DIBAYAR'

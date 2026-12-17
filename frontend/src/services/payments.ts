@@ -17,6 +17,7 @@ export interface PendingPaymentApi {
     SubmittedAt: string
     ProofPath: string | null
     Period: number
+    PeriodUnit?: string | null
     DueDate: string
 }
 

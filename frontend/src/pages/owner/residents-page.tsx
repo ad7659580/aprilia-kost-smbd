@@ -1,4 +1,6 @@
 import PageBreadcrumb from '../../components/common/page-breadcrumb'
+import { decodeRentPeriod, encodeRentPeriod, formatRentPeriod, toRentPeriodUnit, type RentPeriodUnit } from '../../constants/rent-period'
+import RentPeriodOptions from '../../components/common/rent-period-options'
 import { useEffect, useMemo, useState } from 'react'
 import OwnerLayout from '../../layouts/owner-layout'
 import { getBranchesApi } from '../../services/branches'
@@ -39,7 +41,8 @@ type Resident = {
     room_no: string
     branch_code: string
     start_date: string
-    period_months: 3 | 6
+    period_months: number
+    period_unit: RentPeriodUnit
     pin: string
     checkout_date: string | null
 }
@@ -88,7 +91,8 @@ function ResidentsPage() {
         branch_code: '',
         room_no: '',
         start_date: '',
-        period_months: 3 as 3 | 6,
+        period_months: 3,
+        period_unit: 'BULAN' as RentPeriodUnit,
     })
 
     const loadMasterData = async () => {
@@ -143,7 +147,8 @@ function ResidentsPage() {
                         ? branchCodeById.get(resident.BranchId) ?? ''
                         : '',
                     start_date: toDateOnly(resident.StartDate),
-                    period_months: resident.Period === 6 ? 6 : 3,
+                    period_months: Number(resident.Period),
+                    period_unit: toRentPeriodUnit(resident.PeriodUnit),
                     pin: '',
                     checkout_date: resident.CheckOutDate
                         ? toDateOnly(resident.CheckOutDate)
@@ -260,6 +265,7 @@ function ResidentsPage() {
             room_no: '',
             start_date: '',
             period_months: 3,
+            period_unit: 'BULAN',
         })
         setShowCheckinForm(false)
     }
@@ -343,6 +349,7 @@ function ResidentsPage() {
                 roomId: room.room_id,
                 startDate: form.start_date,
                 period: form.period_months,
+                periodUnit: form.period_unit,
             })
 
             // PIN berasal dari backend dan ditampilkan kepada pemilik.
@@ -357,6 +364,7 @@ function ResidentsPage() {
                 branch_code: room.branch_code,
                 start_date: form.start_date,
                 period_months: form.period_months,
+                period_unit: form.period_unit,
                 pin: result.pin,
                 checkout_date: null,
             }
@@ -643,7 +651,7 @@ function ResidentsPage() {
                                         </td>
                                         <td>{resident.room_no}</td>
                                         <td>{resident.start_date}</td>
-                                        <td>{resident.period_months} bulan</td>
+                                        <td>{formatRentPeriod(resident.period_months, resident.period_unit).toLowerCase()}</td>
                                         <td>
                                             <div className="residents-actions">
                                                 {resident.checkout_date === null && (
@@ -787,14 +795,13 @@ function ResidentsPage() {
 
                             <label>Periode Sewa</label>
                             <select
-                                value={form.period_months}
-                                onChange={(e) => setForm({
-                                    ...form,
-                                    period_months: Number(e.target.value) as 3 | 6,
-                                })}
+                                value={encodeRentPeriod(form.period_months, form.period_unit)}
+                                onChange={(e) => {
+                                    const { period, unit } = decodeRentPeriod(e.target.value)
+                                    setForm({ ...form, period_months: period, period_unit: unit })
+                                }}
                             >
-                                <option value={3}>3 Bulan</option>
-                                <option value={6}>6 Bulan</option>
+                                <RentPeriodOptions />
                             </select>
 
                             <div className="residents-modal-actions">

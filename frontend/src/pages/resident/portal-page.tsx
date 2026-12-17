@@ -1,4 +1,5 @@
 import PageBreadcrumb from '../../components/common/page-breadcrumb'
+import { formatRentPeriod } from '../../constants/rent-period'
 
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -26,6 +27,7 @@ import { getResidentAuthSession } from '../../utils/kost-storage'
 import {
     getMyInvoicesApi,
     getMyPaymentsApi,
+    getMyBookingDpApi,
     getMyReceiptsApi,
     getResidentContactInfoApi,
     toWhatsAppLink,
@@ -33,6 +35,7 @@ import {
     type ResidentInvoiceApi,
     type ResidentPaymentApi,
     type ResidentReceiptApi,
+    type ResidentBookingDpApi,
 } from '../../services/resident-portal'
 
 type PortalInvoice = {
@@ -102,6 +105,12 @@ const getInvoiceStatus = (status: string) => {
             return 'Lunas'
         case 'TUNGGAK':
             return 'Tunggak'
+        case 'DIBAYAR':
+            return 'DP Dibayar'
+        case 'DIPERHITUNGKAN':
+            return 'DP Diperhitungkan ke Tagihan'
+        case 'HANGUS':
+            return 'DP Hangus'
         default:
             return status
     }
@@ -110,11 +119,14 @@ const getInvoiceStatus = (status: string) => {
 const getStatusClass = (status: string) => {
     switch (status) {
         case 'LUNAS':
+        case 'DIBAYAR':
+        case 'DIPERHITUNGKAN':
             return 'portal-status-paid'
         case 'MENUNGGU_VERIFIKASI':
             return 'portal-status-pending'
         case 'TUNGGAK':
         case 'DITOLAK':
+        case 'HANGUS':
             return 'portal-status-overdue'
         default:
             return 'portal-status-unpaid'
@@ -142,6 +154,7 @@ function PortalPage() {
 
     const [invoices, setInvoices] = useState<PortalInvoice[]>([])
     const [payments, setPayments] = useState<ResidentPaymentApi[]>([])
+    const [bookingDps, setBookingDps] = useState<ResidentBookingDpApi[]>([])
     const [apiReceipts, setApiReceipts] = useState<ResidentReceiptApi[]>([])
     const [isLoading, setIsLoading] = useState(Boolean(resident))
     const [selectedReceipt, setSelectedReceipt] =
@@ -191,10 +204,12 @@ function PortalPage() {
             setNotice('')
 
             try {
-                const [apiInvoices, apiPayments, receipts] = await Promise.all([
+                const [apiInvoices, apiPayments, receipts, apiBookingDps] = await Promise.all([
                     getMyInvoicesApi(),
                     getMyPaymentsApi(),
                     getMyReceiptsApi(),
+                    // DP booking bersifat pelengkap: kegagalan endpoint ini tidak boleh menggagalkan portal.
+                    getMyBookingDpApi().catch(() => [] as ResidentBookingDpApi[]),
                 ])
 
                 if (!isActive) return
@@ -234,6 +249,7 @@ function PortalPage() {
 
                 setInvoices(mappedInvoices)
                 setPayments(apiPayments)
+                setBookingDps(apiBookingDps)
                 setApiReceipts(receipts)
             } catch (error) {
                 if (!isActive) return
@@ -303,6 +319,16 @@ function PortalPage() {
     }, [apiReceipts, residentId, branchName])
 
     const transactions = useMemo(() => {
+        // DP booking tercatat di dbo.booking, bukan dbo.pembayaran, sehingga tidak tumpang tindih.
+        const dpTransactions = bookingDps.map((dp) => ({
+            id: `DP-${dp.BookingId}`,
+            date: dp.DPDate,
+            description: `DP Booking · sewa ${formatRentPeriod(dp.Period, dp.PeriodUnit).toLowerCase()}`,
+            method: dp.RoomNo ? `Kamar ${dp.RoomNo}` : '-',
+            amount: Number(dp.Amount) || 0,
+            status: dp.DPStatus,
+        }))
+
         return payments.map((payment) => {
             const status = payment.VerificationStatus === 'TERVERIFIKASI'
                 ? 'LUNAS'
@@ -315,7 +341,7 @@ function PortalPage() {
             return {
                 id: payment.PaymentId,
                 date: payment.SubmittedAt,
-                description: `Pembayaran tagihan sewa ${payment.Period} bulan`,
+                description: `Pembayaran tagihan sewa ${formatRentPeriod(payment.Period, payment.PeriodUnit).toLowerCase()}`,
                 method: payment.Method === 'CASH'
                     ? 'Cash'
                     : payment.Method === 'TRANSFER'
@@ -324,8 +350,8 @@ function PortalPage() {
                 amount: Number(payment.Amount) || 0,
                 status,
             }
-        }).sort((a, b) => b.date.localeCompare(a.date))
-    }, [payments])
+        }).concat(dpTransactions).sort((a, b) => b.date.localeCompare(a.date))
+    }, [payments, bookingDps])
 
     if (!resident) {
         return (

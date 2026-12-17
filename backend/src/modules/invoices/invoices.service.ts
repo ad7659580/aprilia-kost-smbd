@@ -7,7 +7,7 @@ export class InvoicesService {
     const req = pool.request();
 
     let sql = `
-      SELECT t.InvoiceId, t.CheckInId, t.StartDate, t.EndDate, t.TotalAmount, t.Period,
+      SELECT t.InvoiceId, t.CheckInId, t.StartDate, t.EndDate, t.TotalAmount, t.Period, t.PeriodUnit,
              t.DPApplied, (t.TotalAmount - t.DPApplied) AS AmountDue, t.DueDate, t.Status,
              p.ResidentId, p.FullName AS ResidentName, p.WhatsApp AS ResidentWhatsApp,
              k.RoomId, k.RoomNo, c.BranchId, c.Name AS BranchName
@@ -47,7 +47,7 @@ export class InvoicesService {
       .request()
       .input('id', mssql.UniqueIdentifier, id)
       .query(`
-        SELECT t.InvoiceId, t.CheckInId, t.StartDate, t.EndDate, t.TotalAmount, t.Period,
+        SELECT t.InvoiceId, t.CheckInId, t.StartDate, t.EndDate, t.TotalAmount, t.Period, t.PeriodUnit,
                 t.DPApplied, (t.TotalAmount - t.DPApplied) AS AmountDue, t.DueDate, t.Status,
                 p.ResidentId, p.FullName AS ResidentName, p.WhatsApp AS ResidentWhatsApp,
                 k.RoomId, k.RoomNo, c.BranchId, c.Name AS BranchName

@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { getDbPool, mssql } from '../../core/database/pool';
 import { withActorContext } from '../../core/database/sessionContext';
+import { calculateBookingDp } from '../../core/utils/rentPeriod';
 import { encryptPin } from '../../core/security/cryptoPin';
 import { mapProcedureResult } from '../../core/errors/resultCodeMapper';
 import { AppError } from '../../core/errors/appError';
@@ -13,7 +14,7 @@ export class BookingsService {
 
     let sql = `
       SELECT b.BookingId, b.RoomId, k.RoomNo, c.BranchId, c.Name AS BranchName,
-             b.CandidateName, b.Contact, b.Gender, b.Period, b.PlannedCheckin,
+             b.CandidateName, b.Contact, b.Gender, b.Period, b.PeriodUnit, b.PlannedCheckin,
              b.DPAmount, b.DPDate, b.DPStatus, b.Status, b.Deadline, b.CancelledAt,
              kt.ReceiptNo AS DpReceiptNo, kt.PdfPath AS DpPdfPath
       FROM dbo.booking b
@@ -48,7 +49,7 @@ export class BookingsService {
       .input('id', mssql.UniqueIdentifier, id)
       .query(`
         SELECT b.BookingId, b.RoomId, k.RoomNo, k.RentPrice, c.BranchId, c.Name AS BranchName, c.BranchCode,
-               b.CandidateName, b.Contact, b.Gender, b.Period, b.PlannedCheckin,
+               b.CandidateName, b.Contact, b.Gender, b.Period, b.PeriodUnit, b.PlannedCheckin,
                b.DPAmount, b.DPDate, b.DPStatus, b.Status, b.Deadline, b.CancelledAt,
                kt.ReceiptNo AS DpReceiptNo, kt.PdfPath AS DpPdfPath
         FROM dbo.booking b
@@ -70,13 +71,15 @@ export class BookingsService {
     gender: 'PUTRA' | 'PUTRI';
     roomId: string;
     period: number;
+    periodUnit?: string;
     plannedCheckin: string;
     dpAmount: number;
     dpDate: string;
   }, actorType: 'OWNER' | 'SUPER_ADMIN' = 'OWNER') {
     const pool = await getDbPool();
 
-    // Validasi aturan bisnis PRD Bab 6.4: DP harus sama dengan harga sewa 1 bulan kamar
+    // Validasi aturan bisnis PRD Bab 6.4 (revisi durasi): DP = MIN(harga sewa 1 bulan, total sewa).
+    // Bulanan (1/3/6 bulan) tetap 1 bulan; harian/mingguan = 100% total sewa.
     const roomCheck = await pool
       .request()
       .input('roomId', mssql.UniqueIdentifier, data.roomId)
@@ -87,12 +90,13 @@ export class BookingsService {
     }
 
     const roomPrice = Number(roomCheck.recordset[0].RentPrice);
-    if (data.dpAmount !== roomPrice) {
+    const expectedDp = calculateBookingDp(roomPrice, data.period, data.periodUnit ?? 'BULAN');
+    if (data.dpAmount !== expectedDp) {
       throw new AppError(
         422,
         'ERR-PAY-02',
-        `Nominal DP harus tepat sama dengan tarif sewa 1 bulan kamar (Rp ${roomPrice.toLocaleString('id-ID')})`,
-        { expectedAmount: roomPrice, receivedAmount: data.dpAmount }
+        `Nominal DP harus tepat Rp ${expectedDp.toLocaleString('id-ID')} (nilai terkecil antara sewa 1 bulan dan total sewa)`,
+        { expectedAmount: expectedDp, receivedAmount: data.dpAmount }
       );
     }
 
@@ -105,6 +109,7 @@ export class BookingsService {
       req.input('p_gender', mssql.VarChar(10), data.gender);
       req.input('p_room_id', mssql.Char(36), data.roomId);
       req.input('p_period_months', mssql.SmallInt, data.period);
+      req.input('p_period_unit', mssql.NVarChar(6), data.periodUnit ?? 'BULAN');
       req.input('p_planned_checkin', mssql.Date, data.plannedCheckin);
       req.input('p_dp_amount', mssql.BigInt, data.dpAmount);
       req.input('p_dp_date', mssql.Date, data.dpDate);

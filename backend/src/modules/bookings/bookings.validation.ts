@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { isBookingYear } from '../../core/utils/dateYear';
+import { isValidRentPeriod, RENT_PERIOD_MESSAGE, RENT_PERIOD_UNITS } from '../../core/utils/rentPeriod';
 
 export const CreateBookingSchema = z.object({
   body: z.object({
@@ -7,14 +8,16 @@ export const CreateBookingSchema = z.object({
     contact: z.string({ required_error: 'Nomor kontak WhatsApp wajib diisi' }).min(8).max(15),
     gender: z.enum(['PUTRA', 'PUTRI'], { required_error: 'Gender harus PUTRA atau PUTRI' }),
     roomId: z.string({ required_error: 'ID kamar wajib diisi' }).uuid('ID kamar harus berformat UUID'),
-    period: z.coerce.number().refine((val) => val === 3 || val === 6, {
-      message: 'Periode sewa hanya boleh 3 atau 6 bulan'
-    }),
+    period: z.coerce.number(),
+    periodUnit: z.enum(RENT_PERIOD_UNITS).default('BULAN'),
     plannedCheckin: z.string({ required_error: 'Rencana check-in wajib diisi' }).regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal YYYY-MM-DD').refine(isBookingYear, {
       message: 'Tahun rencana check-in booking harus tahun berjalan atau satu tahun setelahnya'
     }),
     dpAmount: z.coerce.number().positive('Nominal DP harus lebih dari 0'),
     dpDate: z.string({ required_error: 'Tanggal DP wajib diisi' }).regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal YYYY-MM-DD')
+  }).refine((data) => isValidRentPeriod(data.period, data.periodUnit), {
+    message: RENT_PERIOD_MESSAGE,
+    path: ['period']
   })
 });
 

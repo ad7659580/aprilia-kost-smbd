@@ -7,6 +7,7 @@ export interface InvoiceApi {
     EndDate: string
     TotalAmount: number
     Period: number
+    PeriodUnit?: string | null
     DPApplied: number
     AmountDue: number
     DueDate: string

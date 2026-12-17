@@ -37,7 +37,8 @@ const RESULT_CODE_MAP: Record<string, ResultMapping> = {
   // 422
   GENDER_MISMATCH: { status: 422, code: 'ERR-VAL-02', message: 'Gender tidak sesuai dengan jenis kost cabang' },
   INVALID_GENDER: { status: 422, code: 'ERR-VAL-03', message: 'Gender harus PUTRA atau PUTRI' },
-  INVALID_PERIOD: { status: 422, code: 'ERR-VAL-04', message: 'Periode sewa hanya boleh 3 atau 6 bulan' },
+  INVALID_PERIOD: { status: 422, code: 'ERR-VAL-04', message: 'Durasi sewa hanya boleh 1-6 hari, 1-3 minggu, atau 1, 3, 6 bulan' },
+  DP_EXCEEDS_RENT: { status: 422, code: 'ERR-VAL-12', message: 'Nominal DP melebihi total sewa untuk durasi yang dipilih' },
   INVALID_START_DATE: { status: 422, code: 'ERR-VAL-05', message: 'Tanggal mulai sewa tidak valid' },
   INVALID_PLANNED_CHECKIN: { status: 422, code: 'ERR-VAL-06', message: 'Rencana tanggal check-in tidak valid' },
   INVALID_BOARDING_TYPE: { status: 422, code: 'ERR-VAL-07', message: 'Jenis kost cabang tidak valid' },

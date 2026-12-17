@@ -14,6 +14,7 @@ export interface ResidentApi {
     StartDate: string | null
     EndDate: string | null
     Period: number | null
+    PeriodUnit?: string | null
     ContinuationStatus: string | null
     RoomId: string | null
     RoomNo: string | null
@@ -36,7 +37,8 @@ export interface CheckinResidentPayload {
     whatsapp: string
     roomId: string
     startDate: string
-    period: 3 | 6
+    period: number
+    periodUnit: 'HARI' | 'MINGGU' | 'BULAN'
 }
 
 // Respons check-in.
